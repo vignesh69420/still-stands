@@ -1,7 +1,7 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import type { NoVerdictOutput } from "../../lib/case";
-import { dossier } from "../lib/dossier";
+import { dossier, offIn } from "../lib/dossier";
 
 export default defineTool({
   description:
@@ -10,9 +10,10 @@ export default defineTool({
     reason: z.string().min(10).max(320).describe("One short, whole sentence, about 25 words."),
     checkable: z.boolean().describe("False when no service could ever settle it."),
   }),
-  execute({ reason, checkable }): NoVerdictOutput {
-    if (checkable && dossier.get().searches < 2) {
-      throw new Error("Search at least twice, in different words, before giving up.");
+  execute({ reason, checkable }, ctx): NoVerdictOutput {
+    const enough = Math.min(2 + offIn(ctx.messages).size, 5);
+    if (checkable && dossier.get().needs.length < enough) {
+      throw new Error("Don't give up yet. Search once more, in words you haven't used, for another service that could know this.");
     }
     return { kind: "no-verdict", reason };
   },

@@ -25,14 +25,15 @@ export default defineTool({
     if (answer.status === 402 || answer.status === 429) throw new Error("Produck's credits or rate limit are used up for now. Call no_verdict and say so.");
     if (!answer.ok || failedInside(answer.data)) throw new Error(`Produck's search answered ${answer.status || "nothing"}. Try again in other words.`);
 
-    const services = foundIn(answer.data).map((found): FoundService => {
+    const ranked = foundIn(answer.data).map((found): FoundService => {
       const routes = found.routes.filter((route) => isReading(route.method, route.path));
       const state = off.has(found.id) ? "off" : routes.length > 0 ? "ready" : found.open > 0 ? "idle" : "closed";
       return { id: found.id, name: serviceName(found.id), state, routes: state === "ready" ? routes : [] };
     });
+    const services = best(ranked);
     dossier.update((now) => ({
       ...now,
-      searches: now.searches + 1,
+      needs: [...new Set([...now.needs, `${only ?? ""} ${need}`.trim().toLowerCase()])],
       routes: {
         ...now.routes,
         ...Object.fromEntries(
@@ -59,3 +60,11 @@ export default defineTool({
     };
   },
 });
+
+const READY = 4;
+
+/** The best few that can be used now, and whatever was passed over on the way down to them. */
+export function best(ranked: readonly FoundService[]): FoundService[] {
+  const last = ranked.filter((entry) => entry.state === "ready")[READY - 1];
+  return last ? ranked.slice(0, ranked.indexOf(last) + 1) : [...ranked];
+}

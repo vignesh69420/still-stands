@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { discover } from "../agent/lib/produck";
 import { calledIn, foundIn, isBare, manualOf, quirksIn } from "../agent/lib/read";
 import { passages, shrink } from "../agent/lib/shrink";
+import { best } from "../agent/tools/find_service";
+import type { FoundService } from "../lib/case";
 import { answer } from "../stand-in/produck";
 
 describe("reading Produck", () => {
@@ -77,4 +79,12 @@ it("keeps the part of a long page that the claim is about", () => {
   expect(kept).toContain("It can't be seen from the Moon with the naked eye.");
   expect(kept).not.toContain("<");
   expect(shrink({ data: { markdown: page } }, 1_800, "visible from the Moon")).toContain("It can't be seen from the Moon with the naked eye.");
+});
+
+it("reads further down the ranking when the visitor has switched the best ones off", () => {
+  const route = { routeId: "r", method: "GET", path: "/x", about: "", params: [], proven: 0 };
+  const entry = (id: string, state: FoundService["state"]): FoundService => ({ id, name: id, state, routes: state === "ready" ? [route] : [] });
+  const ranked = [entry("a", "off"), entry("b", "ready"), entry("c", "closed"), entry("d", "ready"), entry("e", "ready"), entry("f", "ready"), entry("g", "ready")];
+  expect(best(ranked).map(({ id }) => id)).toEqual(["a", "b", "c", "d", "e", "f"]);
+  expect(best(ranked.slice(0, 3))).toHaveLength(3);
 });

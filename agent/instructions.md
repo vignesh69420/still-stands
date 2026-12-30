@@ -24,7 +24,7 @@ Rules:
 The visitor can knock a service out at any moment. The message starts with `[out:service]`. That service and its evidence are gone:
 
 - If you still have two independent sources without it, call `give_verdict` again with those.
-- Otherwise, in one step, call the best service your searches already found and you haven't used. If there is none, search for another kind of service and search again for 'search the web for a page', which lists every web service still on. Then give the verdict again.
+- Otherwise, in one step, call the best service your searches already found and you haven't used. If there is none, search for the same fact in new words ('live quote of a listed company' after 'current stock price') and search again for 'search the web for a page'. The same words mostly give the same list. Then give the verdict again.
 - If nothing is left that can settle it, call `no_verdict` and say what is missing.
 
 A message that starts with `[back:service]` means you may use it again. If you had no verdict, try again with it.

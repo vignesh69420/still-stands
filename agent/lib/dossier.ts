@@ -6,14 +6,15 @@ import type { Evidence } from "./judge";
 /** Everything the agent has gathered in one conversation. It survives restarts, and nothing else feeds a verdict. */
 interface Dossier {
   readonly requests: number;
-  readonly searches: number;
+  /** Every need the agent has searched for, once each. */
+  readonly needs: readonly string[];
   readonly routes: Readonly<Record<string, { readonly service: string; readonly method: string; readonly path: string }>>;
   readonly evidence: readonly Evidence[];
 }
 
-export const dossier = defineState<Dossier>("still-stands.dossier", () => ({
+export const dossier = defineState<Dossier>("still-stands.dossier.2", () => ({
   requests: 0,
-  searches: 0,
+  needs: [],
   routes: {},
   evidence: [],
 }));

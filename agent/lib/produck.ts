@@ -60,6 +60,9 @@ export const failedInside = (data: unknown): string | null => {
 const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const ROUTES_EACH = 3;
+/** How deep to read Produck's ranking. More than one check needs, because a visitor may switch the best ones off. */
+const RANKED = 14;
+const REACHED = 8;
 /** A POST counts as reading only where the service uses it to ask a question or to read a page. */
 const ASKING = "(query|search|lookup|scrape)";
 
@@ -76,8 +79,10 @@ export const isReading = (method: string, path: string): boolean =>
 const discovery = (need: string, only: string | undefined): string => `async () => {
   const need = ${JSON.stringify(need)};
   const only = ${JSON.stringify(only ?? null)};
-  const ranked = only ? [{ id: only }] : (await produck.search(need, { limit: 5 })).providers;
   const reach = Object.fromEntries(services.map((s) => [s.id, (s.route_auth_counts.public || 0) + (s.route_auth_counts.instant || 0)]));
+  const all = only ? [{ id: only }] : (await produck.search(need, { limit: ${RANKED} })).providers;
+  const open = all.filter(({ id }) => reach[id]).slice(0, ${REACHED});
+  const ranked = all.filter((entry, place) => open.includes(entry) || (place < 5 && !reach[entry.id]));
   const openIn = async (id, words) => (await produck.search(words, { provider: id, limit: 25 })).candidates.filter((c) => c.auth_status !== "connect_required" && (c.method === "GET" || (c.method === "POST" && /${ASKING}/i.test(c.path))));
   const fields = (schema, card) => {
     const sent = schema?.requestBody?.content?.["application/json"]?.schema;
@@ -88,9 +93,9 @@ const discovery = (need: string, only: string | undefined): string => `async () 
   };
   return Promise.all(ranked.map(async ({ id }) => {
     if (!reach[id]) return { id, open: 0, routes: [] };
-    let open = await openIn(id, need);
-    if (open.length < 2) open = [...open, ...(await Promise.all(["search", "get latest price or quote"].map((words) => openIn(id, words)))).flat()];
-    const picked = [...new Map(open.map((c) => [c.routeId, c])).values()].slice(0, ${ROUTES_EACH});
+    let found = await openIn(id, need);
+    if (found.length < 2) found = [...found, ...(await Promise.all(["search", "get latest price or quote"].map((words) => openIn(id, words)))).flat()];
+    const picked = [...new Map(found.map((c) => [c.routeId, c])).values()].slice(0, ${ROUTES_EACH});
     return { id, open: reach[id], routes: await Promise.all(picked.map(async (c) => {
       const { schema } = await produck.getRoute(c.routeId);
       const params = (schema?.parameters || []).map((p) => p.name + (p.required ? "*" : "") + " (" + p.in + (typeof p.schema?.type === "string" ? ", " + p.schema.type : "") + ")");
@@ -100,7 +105,7 @@ const discovery = (need: string, only: string | undefined): string => `async () 
 }`;
 
 export const discover = (need: string, only?: string, signal?: AbortSignal) =>
-  onceADay(`find5:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
+  onceADay(`find6:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
 export const inspectRoute = (routeId: string, signal?: AbortSignal) =>
   onceADay(`route:${routeId}`, () => request("GET", `/routes/${encodeURIComponent(routeId)}`, undefined, signal));
 
