@@ -14,8 +14,8 @@ export function RecordingPicture({ recording }: { recording: Recording }) {
     new DataView(bytes.buffer).setUint32(0, body.length);
     bytes.set(body, 4);
     const block = 4;
-    const across = Math.floor(window.innerWidth / block);
-    canvas.width = window.innerWidth;
+    const across = Math.floor(document.documentElement.clientWidth / block);
+    canvas.width = document.documentElement.clientWidth;
     canvas.height = window.innerHeight;
     const pen = canvas.getContext("2d");
     if (!pen) return;
