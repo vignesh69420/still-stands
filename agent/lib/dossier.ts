@@ -1,0 +1,53 @@
+import type { ModelMessage } from "ai";
+import { defineState } from "eve/context";
+import { switchedOff } from "../../lib/switches";
+import type { Evidence } from "./judge";
+
+/** Everything the agent has gathered in one conversation. It survives restarts, and nothing else feeds a verdict. */
+interface Dossier {
+  readonly requests: number;
+  readonly searches: number;
+  readonly routes: Readonly<Record<string, { readonly service: string; readonly method: string; readonly path: string }>>;
+  readonly evidence: readonly Evidence[];
+}
+
+export const dossier = defineState<Dossier>("still-stands.dossier", () => ({
+  requests: 0,
+  searches: 0,
+  routes: {},
+  evidence: [],
+}));
+
+/** Requests to Produck in one conversation: enough for a check and several knock-outs, not for a runaway. */
+export const MAX_REQUESTS = 90;
+/** Keeps the saved state small: old evidence goes first, since a verdict only ever needs recent finds. */
+const MAX_EVIDENCE = 14;
+
+export function spend(requests: number): void {
+  const used = dossier.get().requests;
+  if (used + requests > MAX_REQUESTS) {
+    throw new Error("This conversation has used up its requests. Decide with the evidence you have, or call no_verdict.");
+  }
+  dossier.update((now) => ({ ...now, requests: now.requests + requests }));
+}
+
+export function addEvidence(item: Omit<Evidence, "id">): string {
+  const id = `e${nextNumber(dossier.get().evidence)}`;
+  dossier.update((now) => ({ ...now, evidence: [...now.evidence, { ...item, id }].slice(-MAX_EVIDENCE) }));
+  return id;
+}
+
+const nextNumber = (evidence: readonly Evidence[]): number =>
+  evidence.reduce((highest, item) => Math.max(highest, Number(item.id.slice(1))), 0) + 1;
+
+/** The services the visitor has knocked out, read from the conversation this call was made in. */
+export function offIn(messages: readonly ModelMessage[]): Set<string> {
+  const said = messages
+    .filter((message) => message.role === "user")
+    .flatMap((message) =>
+      typeof message.content === "string"
+        ? [message.content]
+        : message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])),
+    );
+  return switchedOff(said);
+}

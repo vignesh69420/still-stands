@@ -1,2 +1,77 @@
-# still-stands
-Check a claim, knock out its sources, see if it still stands.
+# Still Stands
+
+Paste a claim. An agent finds live services to check it, and gives a verdict only when two independent ones answer. Then knock its sources out, one by one, and see if the claim still stands.
+
+**Live:** https://still-stands.vercel.app · Built for the Produck Quackathon, 30 December 2026 to 1 January 2027.
+
+The theme was *give your agents the best services for any task*. The best service for a task can also be down, slow or wrong, and most agents then stop or make something up. This one asks Produck for another service, in front of you, and carries on.
+
+## What happens
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#fff", "primaryTextColor": "#000", "primaryBorderColor": "#000", "lineColor": "#000"}}}%%
+flowchart LR
+  claim[A claim] --> agent[eve agent]
+  agent -->|what do I need to know?| search[Produck: search]
+  search -->|ranked services and routes| agent
+  agent -->|the route it picked| call[Produck: call]
+  call -->|the live reply| agent
+  agent -->|readings and quotes| judge{Code checks them}
+  judge -->|refused, with a reason| agent
+  judge -->|two sources, every quote found| verdict[Stands, falls, or sources disagree]
+  verdict -->|you knock a source out| agent
+```
+
+- **It starts with no services.** The instructions name none. For every claim the agent says what it needs to know, and Produck ranks the services that could answer.
+- **Every fact comes through Produck.** The agent has no web search and no browser. A refused call comes back with the reason, the agent reads the route and the quirks Produck learned, fixes the call and tries again.
+- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to search again. You can do it in the middle of a check.
+- **It admits defeat.** When fewer than two sources are left, the claim falls to "Can't tell", with what was missing.
+
+## What the model can't do
+
+The model reads. Code decides (`agent/lib/judge.ts`):
+
+- The model says whether each source reads for or against the claim. The verdict is worked out from those readings.
+- Every quote must be in the reply it came from, as whole words and whole numbers, or the verdict is refused.
+- Two services that pass on the same data count once. DefiLlama answers `coingecko:bitcoin` with CoinGecko's own price, for example.
+- A route the agent never found through a search can't be called, and neither can one that changes something.
+
+## How it uses Produck
+
+| The agent's tool | Produck endpoint | For |
+| --- | --- | --- |
+| `find_service` | `POST /api/v1/search` | Ranks services for a need, then routes inside the top three |
+| `read_route` | `GET /api/v1/routes/:routeId` | Parameters and learned quirks |
+| `call_service` | `POST /api/v1/call` | The live call |
+
+Search results are kept for a day and marked "saved today" on the page. Calls are never cached. Of the 55 services Produck lists, 12 answer without a key of their own, and the agent uses those.
+
+## Built with
+
+[eve](https://github.com/vercel/eve) runs the agent: durable sessions, steering in the middle of a turn, and saved evidence. The page is [Next.js](https://nextjs.org) with [shadcn/ui](https://ui.shadcn.com) and pieces of Vercel's [Open Agents](https://github.com/vercel-labs/open-agents) (MIT, see `THIRD_PARTY.md`), set in Geist. The model is DeepSeek V4.1 Flash through Vercel AI Gateway. The code was written with Claude Code.
+
+## Run it
+
+Needs Node 24 and pnpm.
+
+```bash
+pnpm install
+cp .env.example .env.local   # add your Produck key and an AI Gateway key
+pnpm dev
+```
+
+To try the whole app without a key or any cost, use the stand-ins. Their numbers are invented, and the page says so in a bar across the top.
+
+```bash
+node stand-in/produck.ts
+REHEARSAL=1 PRODUCK_BASE_URL=http://127.0.0.1:4010/api/v1 PRODUCK_API_KEY=stand-in pnpm dev
+```
+
+`pnpm check` runs the types, the linter and the tests.
+
+## Limits
+
+- The public page allows 20 live checks a day for everyone together, and 5 for one visitor. Change them with `CHECKS_PER_DAY` and `CHECKS_PER_VISITOR`. Recorded runs stay on the page when they are used up, and say when they were recorded.
+- One conversation holds one claim. The signed pass that opens it can't open a second one.
+- It checks public, current facts that these services know. It turns down opinions, predictions and claims about private people.
+- Two sources that agree can still both be wrong. "See reply" shows exactly what the agent read.
