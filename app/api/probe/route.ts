@@ -63,28 +63,26 @@ export async function GET(request: Request): Promise<Response> {
     return data.providers ?? data.candidates ?? [];
   };
   const steps: Record<string, () => Promise<[string, unknown][]>> = {
-    counts: async () => [
-      await part("counts", () =>
-        ask("POST", "/search/code", { code: "async () => services.map((s) => [s.id, s.auth_mode, JSON.stringify(s.route_auth_counts)].join(' ')).filter((s) => /public|instant/.test(s))" }, 20_000),
-      ),
-    ],
-    open: async () => [
-      await part("open", () =>
+    instant: async () => [
+      await part("instant", () =>
         ask(
           "POST",
           "/search/code",
           {
             code: `async () => {
-  const open = services.filter((s) => { const c = s.route_auth_counts || {}; return (c.public || 0) + (c.instant || 0) > 0; }).map((s) => s.id);
-  const asks = ["search", "get by id", "latest current value", "list", "price or rate", "statistics", "alerts or advisories", "article summary"];
+  const picks = { exa: "web search", tavily: "web search", firecrawl: "web search scrape a page", parallel: "web search", "twelve-data": "latest price", finnhub: "stock quote price", supadata: "transcript or web page", graphhopper: "geocoding distance between places", github: "advisories repository user issues", "hugging-face": "models downloads", openrouter: "models list", coingecko: "coins search market", defillama: "tvl of a protocol", nws: "forecast for a point", openalex: "autocomplete authors" };
   const out = {};
-  await Promise.all(open.map(async (id) => {
-    const found = new Map();
-    await Promise.all(asks.map(async (q) => {
-      try { const r = await produck.search(q, { provider: id, limit: 25 }); for (const c of r.candidates || []) if (c.auth_status !== "connect_required") found.set(c.routeId, c.auth_status + " " + c.verified2xxCount); } catch (e) { found.set("error " + q, String(e).slice(0, 80)); }
-    }));
-    out[id] = [...found].map(([k, v]) => k + " " + v);
+  await Promise.all(Object.entries(picks).map(async ([id, q]) => {
+    const seen = {};
+    for (const query of [q, "get", "quote", "search query"]) {
+      const r = await produck.search(query, { provider: id, limit: 25 });
+      for (const c of r.candidates || []) if (c.auth_status !== "connect_required") seen[c.routeId] = [c.auth_status, c.summary, (c.card?.requiredParams || []).map((p) => p.name + ":" + p.in + ":" + p.type).join(",")];
+    }
+    out[id] = seen;
   }));
+  const { schema, ...exa } = await produck.getRoute("exa:post:/search");
+  out.exaRoute = exa;
+  out.exaBody = JSON.stringify(schema).slice(0, 2500);
   return out;
 }`,
           },
