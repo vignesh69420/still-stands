@@ -1,0 +1,1255 @@
+{
+ "claim": "One Apple share costs more than $300",
+ "at": "2026-12-30T15:51:30.703Z",
+ "frames": [
+  {
+   "t": 3858,
+   "step": {
+    "id": "call_70fddbcbd2984a7a93e6880d58da8f47",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 3994,
+   "step": {
+    "id": "call_737c11bf9642405da67ab40e95a0faa7",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 4032,
+   "step": {
+    "id": "call_70fddbcbd2984a7a93e6880d58da8f47",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "current stock price of a company",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 4043,
+   "step": {
+    "id": "call_737c11bf9642405da67ab40e95a0faa7",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "search the web for a page",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 8008,
+   "step": {
+    "id": "call_737c11bf9642405da67ab40e95a0faa7",
+    "kind": "find",
+    "state": "done",
+    "service": null,
+    "ask": "search the web for a page",
+    "output": {
+     "kind": "found",
+     "need": "search the web for a page",
+     "services": [
+      {
+       "id": "tavily",
+       "name": "Tavily",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "tavily:post:/search",
+         "method": "POST",
+         "path": "/search",
+         "about": "Search for data based on a query",
+         "params": [
+          "query* (body)",
+          "topic (body)",
+          "country (body)",
+          "end_date (body)",
+          "language (body)",
+          "start_date (body)",
+          "time_range (body)",
+          "exact_match (body)",
+          "max_results (body)",
+          "safe_search (body)",
+          "search_depth (body)",
+          "include_usage (body)",
+          "max_age_hours (body)",
+          "include_answer (body)",
+          "include_images (body)",
+          "auto_parameters (body)",
+          "exclude_domains (body)",
+          "include_domains (body)",
+          "include_favicon (body)",
+          "chunks_per_source (body)",
+          "filter_by_language (body)",
+          "include_raw_content (body)",
+          "include_domains_mode (body)",
+          "include_published_date (body)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "firecrawl",
+       "name": "Firecrawl",
+       "state": "idle",
+       "routes": []
+      },
+      {
+       "id": "exa",
+       "name": "Exa",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "exa:post:/search",
+         "method": "POST",
+         "path": "/search",
+         "about": "Search",
+         "params": [
+          "query* (body)",
+          "type (body)",
+          "stream (body)",
+          "context (body)",
+          "category (body)",
+          "contents (body)",
+          "decisions (body)",
+          "objective (body)",
+          "compliance (body)",
+          "moderation (body)",
+          "numResults (body)",
+          "excludeText (body)",
+          "includeText (body)",
+          "endCrawlDate (body)",
+          "outputSchema (body)",
+          "systemPrompt (body)",
+          "userLocation (body)",
+          "excludeDomains (body)",
+          "includeDomains (body)",
+          "startCrawlDate (body)",
+          "userIdentifier (body)",
+          "endPublishedDate (body)",
+          "additionalQueries (body)",
+          "startPublishedDate (body)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "spotify",
+       "name": "Spotify",
+       "state": "closed",
+       "routes": []
+      },
+      {
+       "id": "jina",
+       "name": "Jina AI Reader",
+       "state": "closed",
+       "routes": []
+      }
+     ],
+     "ms": 3885,
+     "saved": false
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 8700,
+   "step": {
+    "id": "call_70fddbcbd2984a7a93e6880d58da8f47",
+    "kind": "find",
+    "state": "done",
+    "service": null,
+    "ask": "current stock price of a company",
+    "output": {
+     "kind": "found",
+     "need": "current stock price of a company",
+     "services": [
+      {
+       "id": "finnhub",
+       "name": "Finnhub",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "finnhub:get:/quote",
+         "method": "GET",
+         "path": "/quote",
+         "about": "Quote",
+         "params": [
+          "symbol* (query, string)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "companyenrich",
+       "name": "CompanyEnrich",
+       "state": "idle",
+       "routes": []
+      },
+      {
+       "id": "apollo",
+       "name": "Apollo",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "apollo:get:/organizations/{id}",
+         "method": "GET",
+         "path": "/organizations/{id}",
+         "about": "Get complete company info",
+         "params": [
+          "id* (path, string)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "coingecko",
+       "name": "CoinGecko",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "coingecko:get:/simple/price",
+         "method": "GET",
+         "path": "/simple/price",
+         "about": "Coin Price by IDs, Symbols, or Names",
+         "params": [
+          "vs_currencies* (query, string)",
+          "ids (query, string)",
+          "names (query, string)",
+          "symbols (query, string)",
+          "include_tokens (query, string)",
+          "include_market_cap (query, boolean)",
+          "include_24hr_vol (query, boolean)",
+          "include_24hr_change (query, boolean)",
+          "include_last_updated_at (query, boolean)",
+          "precision (query, string)"
+         ],
+         "proven": 9
+        }
+       ]
+      },
+      {
+       "id": "frankfurter",
+       "name": "Frankfurter",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "frankfurter:get:/rate/{base}/{quote}",
+         "method": "GET",
+         "path": "/rate/{base}/{quote}",
+         "about": "Get a single exchange rate pair",
+         "params": [
+          "base* (path, string)",
+          "quote* (path, string)",
+          "date (query, string)",
+          "providers (query, string)"
+         ],
+         "proven": 15
+        },
+        {
+         "routeId": "frankfurter:get:/providers/{provider}",
+         "method": "GET",
+         "path": "/providers/{provider}",
+         "about": "Get a provider",
+         "params": [
+          "provider* (path, string)"
+         ],
+         "proven": 0
+        },
+        {
+         "routeId": "frankfurter:get:/currency/{code}",
+         "method": "GET",
+         "path": "/currency/{code}",
+         "about": "Get a single currency",
+         "params": [
+          "code* (path, string)"
+         ],
+         "proven": 0
+        }
+       ]
+      }
+     ],
+     "ms": 4637,
+     "saved": false
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 10053,
+   "step": {
+    "id": "call_db3598b33a404eaebbc85619bc3b2bd9",
+    "kind": "call",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 10195,
+   "step": {
+    "id": "call_23a079a4c6af4c5683f9fb61203e5403",
+    "kind": "call",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 10555,
+   "step": {
+    "id": "call_db3598b33a404eaebbc85619bc3b2bd9",
+    "kind": "call",
+    "state": "running",
+    "service": "finnhub",
+    "ask": "finnhub:get:/quote",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 10560,
+   "step": {
+    "id": "call_23a079a4c6af4c5683f9fb61203e5403",
+    "kind": "call",
+    "state": "running",
+    "service": "tavily",
+    "ask": "tavily:post:/search",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 12540,
+   "step": {
+    "id": "call_db3598b33a404eaebbc85619bc3b2bd9",
+    "kind": "call",
+    "state": "done",
+    "service": "finnhub",
+    "ask": "finnhub:get:/quote",
+    "output": {
+     "kind": "called",
+     "service": "finnhub",
+     "method": "GET",
+     "path": "/quote",
+     "at": "2026-12-30T15:51:41.207Z",
+     "ok": true,
+     "evidenceId": "e1",
+     "status": 200,
+     "ms": 1996,
+     "text": "{\"change\":-2.53,\"current_price\":340.87,\"high_price\":343.18,\"low_price\":340.35,\"open_price\":342.35,\"percent_change\":-0.7368,\"previous_close\":343.4,\"symbol\":\"AAPL\",\"timestamp\":1798645873}",
+     "problem": null
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 12929,
+   "step": {
+    "id": "call_23a079a4c6af4c5683f9fb61203e5403",
+    "kind": "call",
+    "state": "done",
+    "service": "tavily",
+    "ask": "tavily:post:/search",
+    "output": {
+     "kind": "called",
+     "service": "tavily",
+     "method": "POST",
+     "path": "/search",
+     "at": "2026-12-30T15:51:41.209Z",
+     "ok": true,
+     "evidenceId": "e2",
+     "status": 200,
+     "ms": 2382,
+     "text": "{\"query\":\"Apple stock price AAPL today\",\"request_id\":\"f8b57281-0c30-4757-ae98-5a4f19cc302a\",\"response_time\":0.53,\"results\":[{\"content\":\"# AAPL stock price today\\nApple (AAPL) stockis trading at $343.40 per share, down -0.10% today, in line with the broader market — the S&P 500 is -0.34% today. Over the past year it has moved +25.75%, and it is -2.99% over the last month. It sits -4.83% below its 52-week high of $360.83.\\n\\nInvestors in Canada can buy AAPLthrough most brokerages in US dollars; at today's exchange rate one share costs aboutCA$495.15.\",\"id\":\"2821ac-00\",\"score\":0.8362874,\"title\":\"Apple Stock Price Today (AAPL): $343.40 — Live Quot …",
+     "problem": null
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 14653,
+   "step": {
+    "id": "call_80022a1fc7a04ee793b80581435a81ea",
+    "kind": "verdict",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 15483,
+   "step": {
+    "id": "call_80022a1fc7a04ee793b80581435a81ea",
+    "kind": "verdict",
+    "state": "done",
+    "service": null,
+    "ask": "",
+    "output": {
+     "kind": "verdict",
+     "verdict": "stands",
+     "finding": "Apple's current share price is about $341, which is above $300.",
+     "supports": [
+      {
+       "evidenceId": "e1",
+       "service": "finnhub",
+       "path": "/quote",
+       "page": null,
+       "quote": "340.87",
+       "says": "Finnhub's live quote shows Apple at $340.87 per share.",
+       "reads": "for",
+       "at": "2026-12-30T15:51:41.207Z"
+      },
+      {
+       "evidenceId": "e2",
+       "service": "tavily",
+       "path": "/search",
+       "page": "https://ampxa.com/stock-price-today/aapl",
+       "quote": "343.40",
+       "says": "A current quote page reports Apple at $343.40 per share.",
+       "reads": "for",
+       "at": "2026-12-30T15:51:41.209Z"
+      }
+     ]
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 23232,
+   "step": {
+    "id": "optimistic:f49bcc7c-8aac-4378-a8d3-337bab9b770c:user",
+    "kind": "switch",
+    "service": "finnhub",
+    "off": true
+   }
+  },
+  {
+   "t": 25897,
+   "step": {
+    "id": "call_47060702af75423b836df47bfd676a81",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 25997,
+   "step": {
+    "id": "call_cf3cb0aa4ee1420fade457cd3bfa6109",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 26066,
+   "step": {
+    "id": "call_47060702af75423b836df47bfd676a81",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "live quote of a listed company",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 26068,
+   "step": {
+    "id": "call_cf3cb0aa4ee1420fade457cd3bfa6109",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "search the web for a page",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 26078,
+   "step": {
+    "id": "call_cf3cb0aa4ee1420fade457cd3bfa6109",
+    "kind": "find",
+    "state": "done",
+    "service": null,
+    "ask": "search the web for a page",
+    "output": {
+     "kind": "found",
+     "need": "search the web for a page",
+     "services": [
+      {
+       "id": "tavily",
+       "name": "Tavily",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "tavily:post:/search",
+         "method": "POST",
+         "path": "/search",
+         "about": "Search for data based on a query",
+         "params": [
+          "query* (body)",
+          "topic (body)",
+          "country (body)",
+          "end_date (body)",
+          "language (body)",
+          "start_date (body)",
+          "time_range (body)",
+          "exact_match (body)",
+          "max_results (body)",
+          "safe_search (body)",
+          "search_depth (body)",
+          "include_usage (body)",
+          "max_age_hours (body)",
+          "include_answer (body)",
+          "include_images (body)",
+          "auto_parameters (body)",
+          "exclude_domains (body)",
+          "include_domains (body)",
+          "include_favicon (body)",
+          "chunks_per_source (body)",
+          "filter_by_language (body)",
+          "include_raw_content (body)",
+          "include_domains_mode (body)",
+          "include_published_date (body)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "firecrawl",
+       "name": "Firecrawl",
+       "state": "idle",
+       "routes": []
+      },
+      {
+       "id": "exa",
+       "name": "Exa",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "exa:post:/search",
+         "method": "POST",
+         "path": "/search",
+         "about": "Search",
+         "params": [
+          "query* (body)",
+          "type (body)",
+          "stream (body)",
+          "context (body)",
+          "category (body)",
+          "contents (body)",
+          "decisions (body)",
+          "objective (body)",
+          "compliance (body)",
+          "moderation (body)",
+          "numResults (body)",
+          "excludeText (body)",
+          "includeText (body)",
+          "endCrawlDate (body)",
+          "outputSchema (body)",
+          "systemPrompt (body)",
+          "userLocation (body)",
+          "excludeDomains (body)",
+          "includeDomains (body)",
+          "startCrawlDate (body)",
+          "userIdentifier (body)",
+          "endPublishedDate (body)",
+          "additionalQueries (body)",
+          "startPublishedDate (body)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "spotify",
+       "name": "Spotify",
+       "state": "closed",
+       "routes": []
+      },
+      {
+       "id": "jina",
+       "name": "Jina AI Reader",
+       "state": "closed",
+       "routes": []
+      }
+     ],
+     "ms": 13,
+     "saved": true
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 29661,
+   "step": {
+    "id": "call_47060702af75423b836df47bfd676a81",
+    "kind": "find",
+    "state": "done",
+    "service": null,
+    "ask": "live quote of a listed company",
+    "output": {
+     "kind": "found",
+     "need": "live quote of a listed company",
+     "services": [
+      {
+       "id": "finnhub",
+       "name": "Finnhub",
+       "state": "off",
+       "routes": []
+      },
+      {
+       "id": "apollo",
+       "name": "Apollo",
+       "state": "idle",
+       "routes": []
+      },
+      {
+       "id": "companyenrich",
+       "name": "CompanyEnrich",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "companyenrich:get:/v2/industries",
+         "method": "GET",
+         "path": "/v2/industries",
+         "about": "List industries",
+         "params": [],
+         "proven": 0
+        },
+        {
+         "routeId": "companyenrich:get:/v2/companies/autocomplete",
+         "method": "GET",
+         "path": "/v2/companies/autocomplete",
+         "about": "Autocomplete companies",
+         "params": [
+          "query* (query, string)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "gleif",
+       "name": "GLEIF",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "gleif:get:/lei-records",
+         "method": "GET",
+         "path": "/lei-records",
+         "about": "List or search LEI records",
+         "params": [
+          "page[number] (query, integer)",
+          "page[size] (query, integer)",
+          "filter[fulltext] (query, string)",
+          "filter[entity.legalName] (query, string)",
+          "filter[entity.status] (query, string)",
+          "filter[registration.status] (query, string)",
+          "filter[entity.jurisdiction] (query, string)",
+          "filter[entity.legalForm.id] (query, string)",
+          "filter[registration.managingLou] (query, string)",
+          "sort (query, string)"
+         ],
+         "proven": 119
+        },
+        {
+         "routeId": "gleif:get:/lei-records/{lei}",
+         "method": "GET",
+         "path": "/lei-records/{lei}",
+         "about": "Get a single LEI record",
+         "params": [
+          "lei* (path, string)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "deepgram",
+       "name": "Deepgram",
+       "state": "closed",
+       "routes": []
+      }
+     ],
+     "ms": 3590,
+     "saved": false
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 34777,
+   "step": {
+    "id": "call_69696ad25f724b54a76d91befa458dee",
+    "kind": "route",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 34893,
+   "step": {
+    "id": "call_69696ad25f724b54a76d91befa458dee",
+    "kind": "route",
+    "state": "running",
+    "service": "exa",
+    "ask": "exa:post:/search",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 34909,
+   "step": {
+    "id": "call_69696ad25f724b54a76d91befa458dee",
+    "kind": "route",
+    "state": "done",
+    "service": "exa",
+    "ask": "exa:post:/search",
+    "output": {
+     "kind": "route",
+     "routeId": "exa:post:/search",
+     "service": "exa",
+     "path": "/search",
+     "quirks": [],
+     "details": "{\"route_id\":\"exa:post:/search\",\"about\":\"Search\",\"body\":{\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/SearchRequest\"}}},\"required\":true},\"references\":{\"#/components/schemas/JsonValue\":{\"oneOf\":[{\"type\":\"null\"},\"(5 more left out)\"],\"description\":\"Any JSON value.\"},\"#/components/headers/XExaQueued\":{\"schema\":{\"enum\":[\"true\",\"(1 more left out)\"],\"type\":\"string\"},\"description\":\"Whether the request waited in the customer rate-limit queue before being admitted.\"},\"#/components/headers/XRequestId\":{\"schema\":{\"type\":\"string\"},\"description\":\"Unique identifier for the request. Matches the `requestId` field returned in response bodies that carry one.\"},\"#/components/headers/XExaQueueMs\":{\"schema\":{\"type\":\"string\"},\"description\":\"Total milliseconds the request waited in the customer rate-limit queue.\"},\"#/components/schemas/ErrorResponse\":{\"type\":\"object\",\"required\":[\"requestId\",\"(2 more left out)\"],\"properties\":{\"tag\":{\"type\":\"string\",\"description\":\"Machine-readable error tag identifying the failure. The set of tags is open-ended: new tags may be added at any time, so treat unrecognized tags as a generic error of the response's HTTP status. Know…\"},\"error\":{\"type\":\"string\",\"description\":\"Human-readable message describing the error.\"},\"requestId\":{\"type\":\"string\",\"description\":\"Unique identifier for the request.\"}},\"description\":\"Standard error envelope returned by the Exa API for failed requests.\",\"additionalProperties\":false},\"#/components/schemas/SearchRequest\":{\"type\":\"object\",\"required\":[\"query\"],\"properties\":{\"type\":{\"anyOf\":[{\"type\":\"string\",\"const\":\"auto\",\"description\":\"The default. A balanced mode that optimizes for both quality and speed and is recommended for most applications.\"},\"(8 more left out)\"],\"default\":\"auto\",\"description\":\"The search mode to use. Defaults to `auto`, a balanced mode recommended for most applications.\",\"x-exa-enum-open\":true},\"query\":{\"type\":\"string\",\"minLength\":1,\"description\":\"The query string for the search.\"},\"stream\":{\"anyOf\":[{\"type\":\"boolean\",\"default\":false,\"description\":\"Requests server-sent events for synthesized output streaming. Streaming is currently used only when outputSchema is provided; otherwise the endpoint returns the normal JSON search response.\"},\"(1 more left out)\"]},\"context\":{\"anyOf\":[{\"oneOf\":[{\"type\":\"boolean\",\"deprecated\":true,\"description\":\"Deprecated. Use `highlights` or `text` instead. Returns page contents as a combined context string.\",\"x-exa-lifecycle\":\"deprecated\",\"x-exa-replacement\":[\"highlights\",\"(1 more left out)\"]},\"(1 more left out)\"],\"deprecated\":true,\"description\":\"Deprecated. Use `highlights` or `text` instead. Returns page contents as a combined context string.\",\"x-exa-lifecycle\":\"deprecated\",\"x-exa-replacement\":[\"highlights\",\"(1 more left out)\"]},\"(1 more left out)\"]},\"category\":{\"anyOf\":[{\"enum\":[\"company\",\"(5 more left out)\"],\"type\":\"string\"},\"(1 more left out)\"],\"x-mint\":{\"post\":[\"Legacy\"]},\"description\":\"Legacy. Use `query` instead. Focuses results on one kind of page. In new integrations, describe the kind of page you want in the query, such as \\\"10-K filings\\\" or \\\"peer-reviewed papers\\\". `company` and…\",\"x-exa-lifecycle\":\"legacy\",\"x-exa-replacement\":\"query\"},\"contents\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/ContentsOptions\",\"description\":\"Content options for text, highlights, summary, extras, and freshness controls.\"},\"(1 more left out)\"]},\"decisions\":{\"anyOf\":[{\"$ref\":\"#/components/schemas/DecisionsInput\"},\"(1 more left out)\"],\"description\":\"Typed questions answered from the search results and returned in `decisions`.\"},\"objective\":{\"anyOf\":[{\"type\":\"string\",\"maxLength\":4096},\"(1 more left out)\"],\"description\":\"The broader goal this search serves: the task the caller is working on, beyond the query itself. When exposing this field to an agent as a tool parameter, describe it as: \\\"Goal for this search turn; …\"},\"compliance\":{\"anyOf\":[{\"enum\":[\"hipaa\"],\"type\":\"string\",\"description\":\"Enterprise-only compliance mode. Set to `hipa…",
+     "ms": 1542,
+     "saved": true
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 37137,
+   "step": {
+    "id": "call_1d8f309572c94aedbb362b70a0731edc",
+    "kind": "call",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 37563,
+   "step": {
+    "id": "call_1d8f309572c94aedbb362b70a0731edc",
+    "kind": "call",
+    "state": "running",
+    "service": "exa",
+    "ask": "exa:post:/search",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 39643,
+   "step": {
+    "id": "call_1d8f309572c94aedbb362b70a0731edc",
+    "kind": "call",
+    "state": "done",
+    "service": "exa",
+    "ask": "exa:post:/search",
+    "output": {
+     "kind": "called",
+     "service": "exa",
+     "method": "POST",
+     "path": "/search",
+     "at": "2026-12-30T15:52:08.203Z",
+     "ok": true,
+     "evidenceId": "e3",
+     "status": 200,
+     "ms": 2090,
+     "text": "{\"requestId\":\"8860b245f1cbdb7bc6299b5f2b5b9650\",\"results\":[{\"id\":\"https://exa.ai/library/markets/stocks/AAPL\",\"publishedDate\":\"2026-12-30T15:52:09.943Z\",\"text\":\"# AAPL — APPLE INC\\n\\nAPPLE INC (AAPL) is currently at $340.80, down $2.60 (0.76%) today, as of December 30, 2026.\\n\\n## Today's Trading\\n\\n- Open: $341.40\\n- High: $343.15\\n- Low: $340.47\\n- Last: $340.80\\n\\n## Last 59 Minutes\\n\\n- High: $342.96\\n- Low: $340.47\\n\\n### Latest Prices\\n\\n10:51:00: $340.80\\n10:50:00: $340.78\\n10:49:00: $340.65\\n10:48:00: $340.52\\n10:47:00: $340.53\\n\\n## Previous Close\\n\\n- Close: $343.40\\n\\n## Price History\\n\\n| Time | Price |\\n|------|-------|\\n| 09:31:00 | $341.40 |\\n| 09:32 …",
+     "problem": null
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 42020,
+   "step": {
+    "id": "call_130a4c058e05437bbda795843cea8e80",
+    "kind": "verdict",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 43079,
+   "step": {
+    "id": "call_130a4c058e05437bbda795843cea8e80",
+    "kind": "verdict",
+    "state": "done",
+    "service": null,
+    "ask": "",
+    "output": {
+     "kind": "verdict",
+     "verdict": "stands",
+     "finding": "Apple's current share price is about $341, which is above $300.",
+     "supports": [
+      {
+       "evidenceId": "e3",
+       "service": "exa",
+       "path": "/search",
+       "page": "https://exa.ai/library/markets/stocks/AAPL",
+       "quote": "340.80",
+       "says": "Exa's market page shows Apple at $340.80 per share on December 30, 2026.",
+       "reads": "for",
+       "at": "2026-12-30T15:52:08.203Z"
+      },
+      {
+       "evidenceId": "e2",
+       "service": "tavily",
+       "path": "/search",
+       "page": "https://ampxa.com/stock-price-today/aapl",
+       "quote": "343.40",
+       "says": "A current quote page reports Apple at $343.40 per share.",
+       "reads": "for",
+       "at": "2026-12-30T15:51:41.209Z"
+      }
+     ]
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 48485,
+   "step": {
+    "id": "optimistic:a474b0d1-4e49-41a6-b940-d9fb6a2d5d5d:user",
+    "kind": "switch",
+    "service": "tavily",
+    "off": true
+   }
+  },
+  {
+   "t": 51817,
+   "step": {
+    "id": "call_518946245374439688fb7e419bc79c74",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 52032,
+   "step": {
+    "id": "call_0c5a46a6653144b78aee6948c3f41c87",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 52160,
+   "step": {
+    "id": "call_518946245374439688fb7e419bc79c74",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "current market price of Apple shares",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 52162,
+   "step": {
+    "id": "call_0c5a46a6653144b78aee6948c3f41c87",
+    "kind": "find",
+    "state": "running",
+    "service": null,
+    "ask": "search the web for a page",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 52187,
+   "step": {
+    "id": "call_0c5a46a6653144b78aee6948c3f41c87",
+    "kind": "find",
+    "state": "done",
+    "service": null,
+    "ask": "search the web for a page",
+    "output": {
+     "kind": "found",
+     "need": "search the web for a page",
+     "services": [
+      {
+       "id": "tavily",
+       "name": "Tavily",
+       "state": "off",
+       "routes": []
+      },
+      {
+       "id": "firecrawl",
+       "name": "Firecrawl",
+       "state": "idle",
+       "routes": []
+      },
+      {
+       "id": "exa",
+       "name": "Exa",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "exa:post:/search",
+         "method": "POST",
+         "path": "/search",
+         "about": "Search",
+         "params": [
+          "query* (body)",
+          "type (body)",
+          "stream (body)",
+          "context (body)",
+          "category (body)",
+          "contents (body)",
+          "decisions (body)",
+          "objective (body)",
+          "compliance (body)",
+          "moderation (body)",
+          "numResults (body)",
+          "excludeText (body)",
+          "includeText (body)",
+          "endCrawlDate (body)",
+          "outputSchema (body)",
+          "systemPrompt (body)",
+          "userLocation (body)",
+          "excludeDomains (body)",
+          "includeDomains (body)",
+          "startCrawlDate (body)",
+          "userIdentifier (body)",
+          "endPublishedDate (body)",
+          "additionalQueries (body)",
+          "startPublishedDate (body)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "spotify",
+       "name": "Spotify",
+       "state": "closed",
+       "routes": []
+      },
+      {
+       "id": "jina",
+       "name": "Jina AI Reader",
+       "state": "closed",
+       "routes": []
+      }
+     ],
+     "ms": 12,
+     "saved": true
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 56964,
+   "step": {
+    "id": "call_518946245374439688fb7e419bc79c74",
+    "kind": "find",
+    "state": "done",
+    "service": null,
+    "ask": "current market price of Apple shares",
+    "output": {
+     "kind": "found",
+     "need": "current market price of Apple shares",
+     "services": [
+      {
+       "id": "coingecko",
+       "name": "CoinGecko",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "coingecko:get:/simple/price",
+         "method": "GET",
+         "path": "/simple/price",
+         "about": "Coin Price by IDs, Symbols, or Names",
+         "params": [
+          "vs_currencies* (query, string)",
+          "ids (query, string)",
+          "names (query, string)",
+          "symbols (query, string)",
+          "include_tokens (query, string)",
+          "include_market_cap (query, boolean)",
+          "include_24hr_vol (query, boolean)",
+          "include_24hr_change (query, boolean)",
+          "include_last_updated_at (query, boolean)",
+          "precision (query, string)"
+         ],
+         "proven": 9
+        },
+        {
+         "routeId": "coingecko:get:/coins/markets",
+         "method": "GET",
+         "path": "/coins/markets",
+         "about": "Coins List with Market Data",
+         "params": [
+          "vs_currency* (query, string)",
+          "ids (query, string)",
+          "names (query, string)",
+          "symbols (query, string)",
+          "include_tokens (query, string)",
+          "category (query, string)",
+          "order (query, string)",
+          "per_page (query, integer)",
+          "page (query, integer)",
+          "sparkline (query, boolean)",
+          "price_change_percentage (query, string)",
+          "locale (query, string)",
+          "precision (query, string)",
+          "include_rehypothecated (query, boolean)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "finnhub",
+       "name": "Finnhub",
+       "state": "off",
+       "routes": []
+      },
+      {
+       "id": "frankfurter",
+       "name": "Frankfurter",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "frankfurter:get:/rate/{base}/{quote}",
+         "method": "GET",
+         "path": "/rate/{base}/{quote}",
+         "about": "Get a single exchange rate pair",
+         "params": [
+          "base* (path, string)",
+          "quote* (path, string)",
+          "date (query, string)",
+          "providers (query, string)"
+         ],
+         "proven": 15
+        },
+        {
+         "routeId": "frankfurter:get:/providers/{provider}",
+         "method": "GET",
+         "path": "/providers/{provider}",
+         "about": "Get a provider",
+         "params": [
+          "provider* (path, string)"
+         ],
+         "proven": 0
+        },
+        {
+         "routeId": "frankfurter:get:/currency/{code}",
+         "method": "GET",
+         "path": "/currency/{code}",
+         "about": "Get a single currency",
+         "params": [
+          "code* (path, string)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "twelve-data",
+       "name": "Twelve Data",
+       "state": "ready",
+       "routes": [
+        {
+         "routeId": "twelve-data:get:/market_state",
+         "method": "GET",
+         "path": "/market_state",
+         "about": "Market state",
+         "params": [
+          "exchange (query, string)",
+          "code (query, string)",
+          "country (query, string)"
+         ],
+         "proven": 0
+        },
+        {
+         "routeId": "twelve-data:get:/price",
+         "method": "GET",
+         "path": "/price",
+         "about": "Latest price",
+         "params": [
+          "symbol (query, string)",
+          "figi (query, string)",
+          "isin (query, string)",
+          "cusip (query, string)",
+          "exchange (query, string)",
+          "mic_code (query, string)",
+          "country (query, string)",
+          "type (query)",
+          "format (query)",
+          "delimiter (query, string)",
+          "prepost (query, boolean)",
+          "dp (query, integer)"
+         ],
+         "proven": 0
+        }
+       ]
+      },
+      {
+       "id": "sendgrid",
+       "name": "SendGrid",
+       "state": "closed",
+       "routes": []
+      }
+     ],
+     "ms": 4784,
+     "saved": false
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 57646,
+   "step": {
+    "id": "call_36c1e85164e349b2ab4ff49ef3169d08",
+    "kind": "call",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 57763,
+   "step": {
+    "id": "call_36c1e85164e349b2ab4ff49ef3169d08",
+    "kind": "call",
+    "state": "running",
+    "service": "twelve-data",
+    "ask": "twelve-data:get:/price",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 59931,
+   "step": {
+    "id": "call_36c1e85164e349b2ab4ff49ef3169d08",
+    "kind": "call",
+    "state": "done",
+    "service": "twelve-data",
+    "ask": "twelve-data:get:/price",
+    "output": {
+     "kind": "called",
+     "service": "twelve-data",
+     "method": "GET",
+     "path": "/price",
+     "at": "2026-12-30T15:52:28.408Z",
+     "ok": true,
+     "evidenceId": "e4",
+     "status": 200,
+     "ms": 2183,
+     "text": "{\"price\":\"340.89\"}",
+     "problem": null
+    },
+    "problem": null
+   }
+  },
+  {
+   "t": 60913,
+   "step": {
+    "id": "call_f7c4c9c24a8c4e10b5edfb6acb21953a",
+    "kind": "verdict",
+    "state": "running",
+    "service": null,
+    "ask": "",
+    "output": null,
+    "problem": null
+   }
+  },
+  {
+   "t": 61624,
+   "step": {
+    "id": "call_f7c4c9c24a8c4e10b5edfb6acb21953a",
+    "kind": "verdict",
+    "state": "done",
+    "service": null,
+    "ask": "",
+    "output": {
+     "kind": "verdict",
+     "verdict": "stands",
+     "finding": "Apple's current share price is about $341, which is above $300.",
+     "supports": [
+      {
+       "evidenceId": "e3",
+       "service": "exa",
+       "path": "/search",
+       "page": "https://exa.ai/library/markets/stocks/AAPL",
+       "quote": "340.80",
+       "says": "Exa's market page shows Apple at $340.80 per share on December 30, 2026.",
+       "reads": "for",
+       "at": "2026-12-30T15:52:08.203Z"
+      },
+      {
+       "evidenceId": "e4",
+       "service": "twelve-data",
+       "path": "/price",
+       "page": null,
+       "quote": "340.89",
+       "says": "Twelve Data's latest price for Apple is $340.89 per share.",
+       "reads": "for",
+       "at": "2026-12-30T15:52:28.408Z"
+      }
+     ]
+    },
+    "problem": null
+   }
+  }
+ ]
+}

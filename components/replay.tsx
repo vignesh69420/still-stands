@@ -24,7 +24,7 @@ export function Replay({ recording, onNew }: { recording: Recording; onNew: () =
       notice={
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm">
           <p>
-            Recorded run from <time dateTime={recording.at}>{when(recording.at)}</time>. The replies were real then, and nothing here is live.
+            Recorded run from <time dateTime={recording.at}>{when(recording.at)}</time>. The replies were real then, long ones are cut short, and nothing here is live.
           </p>
           <Button variant="ghost" size="sm" onClick={() => setCount(0)}>
             <RotateCcw /> Play again

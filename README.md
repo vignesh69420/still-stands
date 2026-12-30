@@ -30,6 +30,7 @@ The model reads. Code decides (`agent/lib/judge.ts`):
 
 - The model says whether each source reads for or against the claim. The verdict is worked out from those readings.
 - Every quote must be in the reply it came from, as whole words and whole numbers, or the verdict is refused.
+- A redirect or an empty reply is never evidence. A long page is cut down to the passages closest to the claim, and only those can be quoted.
 - Two services that pass on the same data count once. A web search counts as the page it quotes, so CoinGecko plus a web search that found coingecko.com is one source.
 - A route the agent never found through a search can't be called, and neither can one that changes something.
 
@@ -37,8 +38,8 @@ The model reads. Code decides (`agent/lib/judge.ts`):
 
 | The agent's tool | Produck endpoint | For |
 | --- | --- | --- |
-| `find_service` | `POST /api/v1/search/code` | Produck's `search` tool. One short script ranks the services for a need, looks inside each, and keeps the routes this key can call, with their parameters |
-| `read_route` | `GET /api/v1/routes/:routeId` | The full manual of a route and its learned quirks, after a refusal |
+| `find_service` | `POST /api/v1/search/code` | Produck's `search` tool. One short script ranks the services for a need, looks inside each, and keeps the reading routes this key can call, with their parameters. It ranks deeper than one check needs, so there is a next one when you knock the best one out |
+| `read_route` | `GET /api/v1/routes/:routeId` | The full manual of a route and the quirks Produck learned, after a refusal |
 | `call_service` | `POST /api/v1/call` | The live call. Produck signs in to the service |
 
 Search results are kept for a day and marked "saved today" on the page. Calls are never cached. Of the 55 services Produck lists, 27 have routes that answer on a Produck key alone, web search, prices, weather, company records and research papers among them. The agent uses those and passes over the rest.
