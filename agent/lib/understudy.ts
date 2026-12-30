@@ -7,17 +7,17 @@ import { switchedOff } from "../../lib/switches";
  */
 const QUOTES: Record<string, { quote: string; says: string }> = {
   coingecko: { quote: "101234", says: "One bitcoin costs $101,234 (stand-in)." },
-  defillama: { quote: "101102.4", says: "Wrapped bitcoin trades at $101,102 (stand-in)." },
+  "twelve-data": { quote: "101102.4", says: "Bitcoin trades at $101,102 (stand-in)." },
+  exa: { quote: "bitcoin holds above 100,000 dollars today", says: "A page says it holds above $100,000 (stand-in)." },
   wikipedia: { quote: "above 100,000 US dollars", says: "The article puts it above $100,000 (stand-in)." },
-  hackernews: { quote: "Bitcoin holds above 100,000 dollars", says: "A story says it holds above $100,000 (stand-in)." },
 };
-const ROUTE: Record<string, { route_id: string; query?: Record<string, string>; path_params?: Record<string, string> }> = {
-  coingecko: { route_id: "coingecko.simple.price", query: { ids: "bitcoin", vs_currencies: "usd" } },
-  defillama: { route_id: "defillama.prices.current", path_params: { coins: "ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599" } },
-  wikipedia: { route_id: "wikipedia.page.summary", path_params: { title: "Bitcoin" } },
-  hackernews: { route_id: "hackernews.search", query: { query: "bitcoin" } },
+const ROUTE: Record<string, { route_id: string; query?: Record<string, string>; path_params?: Record<string, string>; body?: Record<string, unknown> }> = {
+  coingecko: { route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin", vs_currencies: "usd" } },
+  "twelve-data": { route_id: "twelve-data:get:/price", query: { symbol: "BTC/USD" } },
+  exa: { route_id: "exa:post:/search", body: { query: "bitcoin price today", numResults: 2 } },
+  wikipedia: { route_id: "wikipedia:get:/page/summary/{title}", path_params: { title: "Bitcoin" } },
 };
-const ORDER = ["coingecko", "defillama", "wikipedia", "hackernews"];
+const ORDER = ["coingecko", "twelve-data", "exa", "wikipedia"];
 
 export const understudy = mockModel({
   modelId: "understudy",
@@ -32,7 +32,7 @@ export const understudy = mockModel({
       const id = /evidence_id: (e\d+)/.exec(text)?.[1];
       const from = /from: ([a-z0-9-]+)/.exec(text)?.[1];
       if (id && from) evidence.set(from, id);
-      if (/Missing parameter/.test(text)) refused = true;
+      if (/preflight_failed/.test(text)) refused = true;
       if (/"services"/.test(text)) searches += 1;
     }
     const usable = ORDER.filter((name) => evidence.has(name) && !off.has(name));
@@ -51,7 +51,7 @@ export const understudy = mockModel({
     }
     const next = ORDER.filter((name) => !evidence.has(name) && !off.has(name));
     if (searches < 1 + off.size) {
-      return { toolCalls: [{ name: "find_service", input: { need: off.size > 0 ? "news or articles about the price of bitcoin" : "current price of bitcoin" } }] };
+      return { toolCalls: [{ name: "find_service", input: { need: off.size > 0 ? "a web page or article about bitcoin" : "current price of bitcoin" } }] };
     }
     if (next.length === 0) {
       return { toolCalls: [{ name: "no_verdict", input: { reason: "Rehearsal: fewer than two sources are left.", checkable: true } }] };
@@ -59,8 +59,8 @@ export const understudy = mockModel({
     if (next[0] === "coingecko" && !refused) {
       return {
         toolCalls: [
-          { name: "call_service", input: { route_id: "coingecko.simple.price", query: { ids: "bitcoin" } } },
-          { name: "call_service", input: ROUTE["defillama"] ?? {} },
+          { name: "call_service", input: { route_id: "coingecko:get:/simple/price", query: { ids: "bitcoin" } } },
+          { name: "call_service", input: ROUTE["twelve-data"] ?? {} },
         ],
       };
     }

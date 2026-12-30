@@ -1,76 +1,59 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import type { FindOutput, FoundService } from "../../lib/case";
-import { isOpen, service, serviceName } from "../../lib/catalogue";
+import { serviceName } from "../../lib/catalogue";
 import { dossier, offIn, spend } from "../lib/dossier";
-import { searchProviders, searchRoutes } from "../lib/produck";
-import { providersIn, routesIn } from "../lib/read";
-
-const LOOK_INSIDE = 3;
-const ROUTES_EACH = 3;
+import { discover, failedInside } from "../lib/produck";
+import { foundIn } from "../lib/read";
 
 export default defineTool({
   description:
-    "Ask Produck which services can answer a need, best first, with the routes to call on the top ones. Say the need in a few plain words, like 'current price of a cryptocurrency' or 'research papers on a topic'. Pass `service` to look for other routes inside one service.",
+    "Ask Produck which services can answer a need, best first, with the routes you can call on each. Say the need in a few plain words, like 'current price of a cryptocurrency', 'research papers on a topic' or 'search the web for a page'. Pass `service` to look for other routes inside one service.",
   inputSchema: z.object({
     need: z.string().min(3).max(140),
-    service: z.string().max(40).optional().describe("A service id from an earlier search, to list more of its routes."),
+    service: z
+      .string()
+      .regex(/^[a-z0-9-]{2,40}$/)
+      .optional()
+      .describe("A service id from an earlier search, to list more of its routes."),
   }),
   async execute({ need, service: only }, ctx): Promise<FindOutput> {
     const off = offIn(ctx.messages);
     const started = Date.now();
+    spend(1);
+    const answer = await discover(need, only, ctx.abortSignal);
+    if (answer.status === 402 || answer.status === 429) throw new Error("Produck's credits or rate limit are used up for now. Call no_verdict and say so.");
+    if (!answer.ok || failedInside(answer.data)) throw new Error(`Produck's search answered ${answer.status || "nothing"}. Try again in other words.`);
 
-    let saved = true;
-    let ranked = only ? [only.toLowerCase()] : [];
-    if (!only) {
-      spend(1);
-      const answer = await searchProviders(need, ctx.abortSignal);
-      if (!answer.ok) throw new Error(`Produck's search answered ${answer.status || "nothing"}. Try again in other words.`);
-      saved = answer.saved === true;
-      ranked = providersIn(answer.data);
-    }
-
-    const ready = ranked.filter((id) => isOpen(id) && !off.has(id)).slice(0, LOOK_INSIDE);
-    spend(ready.length);
-    const inside = new Map(
-      await Promise.all(
-        ready.map(async (id) => {
-          const answer = await searchRoutes(need, id, ctx.abortSignal);
-          if (!answer.saved) saved = false;
-          const routes = answer.ok ? routesIn(answer.data).filter((route) => isReading(route.method, route.path)) : [];
-          return [id, routes.slice(0, ROUTES_EACH)] as const;
-        }),
-      ),
-    );
-
+    const services = foundIn(answer.data).map((found): FoundService => {
+      const routes = found.routes.filter((route) => isReading(route.method, route.path));
+      const state = off.has(found.id) ? "off" : routes.length > 0 ? "ready" : "closed";
+      return { id: found.id, name: serviceName(found.id), state, routes: state === "ready" ? routes : [] };
+    });
     dossier.update((now) => ({
       ...now,
       searches: now.searches + 1,
       routes: {
         ...now.routes,
         ...Object.fromEntries(
-          [...inside].flatMap(([id, routes]) =>
-            routes.map((route) => [route.routeId, { service: id, method: route.method, path: route.path }]),
-          ),
+          services.flatMap(({ id, routes }) => routes.map(({ routeId, method, path }) => [routeId, { service: id, method, path }])),
         ),
       },
     }));
-
-    const services = ranked.slice(0, 8).map((id): FoundService => {
-      const state = off.has(id) ? "off" : isOpen(id) ? "ready" : service(id) ? "needs-key" : "unknown";
-      return { id, name: serviceName(id), state, routes: inside.get(id) ?? [] };
-    });
-    return { kind: "found", need, services, ms: Date.now() - started, saved: saved && ranked.length > 0 };
+    return { kind: "found", need, services, ms: Date.now() - started, saved: answer.saved === true };
   },
   toModelOutput(output) {
     return {
       type: "json",
       value: {
-        today: new Date().toISOString().slice(0, 16),
+        now: new Date().toISOString().slice(0, 16),
         services: output.services.map((entry) =>
           entry.state === "ready"
-            ? { service: entry.id, routes: entry.routes.map((route) => ({ ...route })) }
-            : { service: entry.id, cannot_use: entry.state === "off" ? "switched off by the visitor" : "needs its own key" },
+            ? {
+                service: entry.id,
+                routes: entry.routes.map(({ routeId, about, params, proven }) => ({ route_id: routeId, about, params: [...params], good_replies_on_record: proven })),
+              }
+            : { service: entry.id, cannot_use: entry.state === "off" ? "switched off by the visitor" : "needs an account of its own" },
         ),
       },
     };

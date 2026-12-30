@@ -112,11 +112,11 @@ function Row({ step }: { step: Step }) {
 }
 
 const refusal = (output: CallOutput | null): string =>
-  output?.problem === "off" ? "is switched off" : output?.problem === "needs-key" ? "wants its own key" : output?.problem === "refused" ? "refused the call" : "didn't answer";
+  output?.problem === "off" ? "is switched off" : output?.problem === "needs-key" ? "wants its own key" : output?.problem === "refused" ? "refused the call" : output?.problem === "empty" ? "found nothing" : "didn't answer";
 
 const time = (ms: number): string => (ms < 1_000 ? `${ms} ms` : `${(ms / 1_000).toFixed(1)} s`);
 
-const STATE_WORDS = { ready: "", off: "switched off", "needs-key": "needs its own key", unknown: "not in the catalogue" } as const;
+const STATE_WORDS = { ready: "", off: "switched off", closed: "needs an account of its own" } as const;
 
 function Found({ output }: { output: FindOutput }) {
   if (output.services.length === 0) return <p className="text-sm text-muted-foreground">No service came back.</p>;
@@ -131,6 +131,7 @@ function Found({ output }: { output: FindOutput }) {
             {service.routes.map((route) => (
               <span key={route.routeId} className="block truncate font-mono text-xs leading-5 text-muted-foreground">
                 {route.method} {route.path}
+                {route.proven > 0 && <span className="text-foreground/70"> · {route.proven} good on record</span>}
               </span>
             ))}
           </span>

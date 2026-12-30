@@ -8,8 +8,6 @@ import { serviceName } from "../../lib/catalogue";
 export interface Evidence {
   readonly id: string;
   readonly service: string;
-  /** Who the data really comes from. Two services passing on one origin are one source. */
-  readonly origin: string;
   readonly path: string;
   readonly at: string;
   readonly text: string;
@@ -27,7 +25,15 @@ export type Ruling =
   | { readonly ok: false; readonly why: string };
 
 const flat = (text: string): string =>
-  text.normalize("NFKC").replace(/\\"/g, '"').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+  text
+    .normalize("NFKC")
+    .replace(/\\"/g, '"')
+    .replace(/\\[nrt]/g, " ")
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 
 const isWord = (char: string | undefined): boolean => char !== undefined && /[\p{L}\p{N}]/u.test(char);
 
@@ -37,7 +43,7 @@ const isDigit = (char: string | undefined): boolean => char !== undefined && cha
 export function isQuoted(quote: string, text: string): boolean {
   const needle = flat(quote);
   const hay = flat(text);
-  if (needle.length < 2) return false;
+  if (needle.length < 2 || !/[\p{L}\p{N}]/u.test(needle)) return false;
   for (let from = hay.indexOf(needle); from !== -1; from = hay.indexOf(needle, from + 1)) {
     const before = hay[from - 1];
     const after = hay[from + needle.length];
@@ -48,6 +54,60 @@ export function isQuoted(quote: string, text: string): boolean {
     if (!cutsBefore && !cutsAfter && !splitsBefore && !splitsAfter) return true;
   }
   return false;
+}
+
+/** Services that pass on other people's pages. Each page they quote is its own source. */
+const WEB_SEARCH = new Set(["exa", "tavily", "firecrawl", "parallel"]);
+
+/** Sites that belong to a service in the catalogue, so the same data can't count again through the web. */
+const HOME: readonly (readonly [RegExp, string])[] = [
+  [/(^|\.)coingecko\.com$/, "coingecko"],
+  [/(^|\.)wikipedia\.org$/, "wikipedia"],
+  [/(^|\.)github\.com$/, "github"],
+  [/^news\.ycombinator\.com$/, "hackernews"],
+  [/(^|\.)weather\.gov$/, "nws"],
+  [/(^|\.)open-meteo\.com$/, "open-meteo"],
+  [/(^|\.)openalex\.org$/, "openalex"],
+  [/(^|\.)gleif\.org$/, "gleif"],
+  [/^osv\.dev$/, "osv"],
+  [/(^|\.)frankfurter\.dev$/, "frankfurter"],
+  [/(^|\.)finnhub\.io$/, "finnhub"],
+  [/(^|\.)twelvedata\.com$/, "twelve-data"],
+  [/(^|\.)defillama\.com$/, "defillama"],
+  [/(^|\.)huggingface\.co$/, "hugging-face"],
+];
+
+interface Source {
+  /** Who the data really comes from. Two services passing on one origin are one source. */
+  readonly origin: string;
+  readonly page: string | null;
+}
+
+/** Where a quote really comes from, or null when a web search can't say which page holds it. */
+export function sourceOf(item: Evidence, quote: string): Source | null {
+  if (!WEB_SEARCH.has(item.service)) return { origin: item.service === "open-meteo-geocoding" ? "open-meteo" : item.service, page: null };
+  const page = pagesIn(item.text).find((entry) => isQuoted(quote, entry.text));
+  if (!page) return null;
+  const host = new URL(page.url).hostname.replace(/^www\./, "");
+  return { origin: HOME.find(([site]) => site.test(host))?.[1] ?? host, page: page.url };
+}
+
+function pagesIn(text: string): { url: string; text: string }[] {
+  const pages: { url: string; text: string }[] = [];
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (typeof value === "object" && value !== null) {
+      const url = (value as { url?: unknown }).url;
+      if (typeof url === "string" && URL.canParse(url) && /^https?:/.test(url)) pages.push({ url, text: JSON.stringify(value) });
+      else Object.values(value).forEach(walk);
+    }
+  };
+  try {
+    walk(JSON.parse(text));
+  } catch {
+    return [];
+  }
+  return pages;
 }
 
 export function rule(readings: readonly Reading[], evidence: readonly Evidence[], off: ReadonlySet<string>): Ruling {
@@ -61,16 +121,25 @@ export function rule(readings: readonly Reading[], evidence: readonly Evidence[]
     if (!isQuoted(reading.quote, item.text)) {
       return { ok: false, why: `"${reading.quote}" is not in ${item.id}. Copy the quote exactly, or call again for a reply that holds it.` };
     }
-    const twin = origins.get(item.origin);
+    const source = sourceOf(item, reading.quote);
+    if (!source) return { ok: false, why: `"${reading.quote}" isn't within one page of ${item.id}. Quote the text of a single result.` };
+    if (off.has(source.origin)) {
+      return { ok: false, why: `That page is ${serviceName(source.origin)}'s own, and ${serviceName(source.origin)} is switched off. Quote another page.` };
+    }
+    const twin = origins.get(source.origin);
     if (twin) {
       const why = twin === item.service ? `${name} is used twice.` : `${name} and ${serviceName(twin)} pass on the same data.`;
       return { ok: false, why: `${why} That is one source. Find a second, independent one.` };
     }
-    origins.set(item.origin, item.service);
+    if (supports.some((support) => support.service === item.service)) {
+      return { ok: false, why: `Both quotes came through ${name}, so knocking it out would take both. Use a second service.` };
+    }
+    origins.set(source.origin, item.service);
     supports.push({
       evidenceId: item.id,
       service: item.service,
       path: item.path,
+      page: source.page,
       quote: reading.quote.trim(),
       says: reading.says.trim(),
       reads: reading.reads,
@@ -81,11 +150,4 @@ export function rule(readings: readonly Reading[], evidence: readonly Evidence[]
   const agree = supports.filter((support) => support.reads === "for").length;
   const verdict: Verdict = agree === supports.length ? "stands" : agree === 0 ? "falls" : "split";
   return { ok: true, verdict, supports };
-}
-
-/** DefiLlama answers "coingecko:bitcoin" with CoinGecko's own price, so asking both proves nothing. */
-export function originOf(service: string, args: unknown): string {
-  if (service === "defillama" && /coingecko:/i.test(JSON.stringify(args ?? ""))) return "coingecko";
-  if (service === "open-meteo-geocoding") return "open-meteo";
-  return service;
 }

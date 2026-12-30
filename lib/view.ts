@@ -33,6 +33,8 @@ export interface Pillar {
   readonly state: "reading" | "holding" | "out";
   readonly method: string;
   readonly path: string;
+  /** The web page the quote is from, when the service searched the web. */
+  readonly page: string | null;
   readonly quote: string | null;
   readonly says: string | null;
   readonly reads: "for" | "against" | null;
@@ -183,6 +185,7 @@ function settle(places: readonly (Pillar | null)[], call: CallOutput): (Pillar |
     state: "reading",
     method: call.method,
     path: call.path,
+    page: null,
     quote: null,
     says: null,
     reads: null,
@@ -205,6 +208,7 @@ function rest(places: readonly (Pillar | null)[], verdict: VerdictOutput, replie
       state: "holding",
       method: reply?.method ?? "GET",
       path: support.path,
+      page: support.page,
       quote: support.quote,
       says: support.says,
       reads: support.reads,

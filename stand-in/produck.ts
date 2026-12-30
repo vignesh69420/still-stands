@@ -1,6 +1,6 @@
 /**
- * A stand-in for Produck, for building and testing without a key. Its numbers are invented and
- * its reply shapes are guesses from Produck's docs, so nothing it says is ever shown as real.
+ * A stand-in for Produck, for building and testing without a key. Its replies have the shapes the
+ * real API gave on 30 December 2026, and its numbers are invented, so nothing it says is shown as real.
  *
  *   node stand-in/produck.ts            then set PRODUCK_BASE_URL=http://127.0.0.1:4010/api/v1
  */
@@ -9,85 +9,123 @@ import { createServer } from "node:http";
 interface Route {
   readonly provider: string;
   readonly routeId: string;
-  readonly method: string;
   readonly path: string;
   readonly summary: string;
+  readonly auth: "public" | "instant" | "connect_required";
   readonly topics: RegExp;
   readonly needs?: string;
   readonly quirks?: readonly string[];
-  readonly reply: (params: Record<string, string>) => unknown;
+  readonly reply: (query: Record<string, string>) => unknown;
 }
 
+const PRICE = /price|bitcoin|crypto|coin/i;
 const ROUTES: readonly Route[] = [
   {
     provider: "coingecko",
-    routeId: "coingecko.simple.price",
-    method: "GET",
+    routeId: "coingecko:get:/simple/price",
     path: "/simple/price",
-    summary: "Current price of one or more coins",
-    topics: /price|bitcoin|crypto|coin/i,
+    summary: "Coin Price by IDs, Symbols, or Names",
+    auth: "public",
+    topics: PRICE,
     needs: "vs_currencies",
-    quirks: ["vs_currencies is required, though the spec marks it optional."],
-    reply: () => ({ bitcoin: { usd: 101234, last_updated_at: 1798640000 } }),
+    quirks: ["vs_currencies is required."],
+    reply: () => ({ bitcoin: { usd: 101234 } }),
   },
   {
-    provider: "defillama",
-    routeId: "defillama.prices.current",
-    method: "GET",
-    path: "/prices/current/{coins}",
-    summary: "Current prices of tokens by contract address",
-    topics: /price|bitcoin|crypto|coin/i,
-    reply: () => ({ coins: { "ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599": { symbol: "WBTC", price: 101102.4, confidence: 0.99 } } }),
+    provider: "twelve-data",
+    routeId: "twelve-data:get:/price",
+    path: "/price",
+    summary: "Latest price",
+    auth: "instant",
+    topics: PRICE,
+    reply: () => ({ price: "101102.4" }),
+  },
+  { provider: "defillama", routeId: "defillama:get:/prices/current/{coins}", path: "/prices/current/{coins}", summary: "Current prices", auth: "connect_required", topics: PRICE, reply: () => ({}) },
+  {
+    provider: "exa",
+    routeId: "exa:post:/search",
+    path: "/search",
+    summary: "Search",
+    auth: "instant",
+    topics: /web|page|news/i,
+    reply: () => ({
+      results: [
+        { title: "Stand-in page", url: "https://example.com/bitcoin", highlights: ["Stand-in text: bitcoin holds above 100,000 dollars today."] },
+        { title: "Another", url: "https://example.org/other", highlights: ["Nothing useful."] },
+      ],
+    }),
   },
   {
     provider: "wikipedia",
-    routeId: "wikipedia.page.summary",
-    method: "GET",
+    routeId: "wikipedia:get:/page/summary/{title}",
     path: "/page/summary/{title}",
-    summary: "Short summary of an article",
-    topics: /./,
+    summary: "Get basic metadata and simplified article introduction.",
+    auth: "public",
+    topics: /article|web|page|news/i,
     reply: () => ({ title: "Bitcoin", extract: "Stand-in text. In this invented article, bitcoin traded above 100,000 US dollars in late 2026." }),
   },
-  {
-    provider: "hackernews",
-    routeId: "hackernews.search",
-    method: "GET",
-    path: "/search",
-    summary: "Search stories",
-    topics: /news|story|discussion|./i,
-    reply: () => ({ hits: [{ title: "Stand-in story: Bitcoin holds above 100,000 dollars", points: 412, created_at: "2026-12-30T08:00:00Z" }] }),
-  },
-];
-const LOCKED = [
-  { provider: "twelve-data", topics: /price|bitcoin|crypto|coin/i },
-  { provider: "exa", topics: /./ },
 ];
 
-const cardOf = ({ provider, routeId, method, path, summary }: Route) => ({ provider, routeId, method, path, summary });
+const methodOf = (route: Route): string => route.routeId.split(":")[1]?.toUpperCase() ?? "GET";
+const cardOf = (route: Route) => ({
+  routeId: route.routeId,
+  providerId: route.provider,
+  method: methodOf(route),
+  path: route.path,
+  summary: route.summary,
+  card: { requiredParams: route.needs ? [{ name: route.needs, in: "query", type: "string" }] : [] },
+  verified2xxCount: route.auth === "public" ? 4 : 0,
+  auth_status: route.auth,
+  learned_quirks: route.quirks ?? [],
+});
+const manual = (routeId: string) => {
+  const route = ROUTES.find((entry) => entry.routeId === routeId);
+  if (!route) return null;
+  return { ...cardOf(route), schema: { parameters: route.needs ? [{ in: "query", name: route.needs, required: true, schema: { type: "string" } }] : [] } };
+};
+
+/** What Produck's code tools offer to the code they are sent. */
+const services = [...new Set(ROUTES.map((route) => route.provider))].map((id) => {
+  const own = ROUTES.filter((route) => route.provider === id);
+  const count = (auth: Route["auth"]): number => own.filter((route) => route.auth === auth).length;
+  return { id, route_auth_counts: { public: count("public"), instant: count("instant"), managed: count("connect_required") } };
+});
+const produck = {
+  search: async (need: string, { provider }: { provider?: string } = {}) =>
+    provider
+      ? { candidates: ROUTES.filter((route) => route.provider === provider).map(cardOf) }
+      : { providers: [...new Set(ROUTES.filter((route) => route.topics.test(need)).map((route) => route.provider))].map((id) => ({ id })) },
+  getRoute: async (routeId: string) => manual(routeId),
+};
+
 const json = (status: number, value: unknown) => ({ status, body: JSON.stringify(value) });
 
-export function answer(method: string, path: string, body: Record<string, unknown>) {
-  if (method === "POST" && path === "/api/v1/search") {
-    const query = String(body["query"] ?? "");
-    if (typeof body["provider"] === "string") {
-      return json(200, { candidates: ROUTES.filter((route) => route.provider === body["provider"]).map(cardOf) });
+export async function answer(method: string, path: string, body: Record<string, unknown>) {
+  if (method === "POST" && path === "/api/v1/search/code") {
+    try {
+      // Runs this app's own discovery script, on this machine only, so rehearsals cover it too.
+      const run = new Function("services", "produck", `return (${String(body["code"])})()`) as (...given: unknown[]) => Promise<unknown>;
+      return json(200, { result: await run(services, produck), error: null, logs: [] });
+    } catch (error) {
+      return json(200, { result: null, error: String(error), logs: [] });
     }
-    const found = [...ROUTES, ...LOCKED].filter((entry) => entry.topics.test(query)).map((entry) => entry.provider);
-    return json(200, { candidates: [...new Set(found)].map((provider) => ({ provider })) });
   }
   if (method === "GET" && path.startsWith("/api/v1/routes/")) {
-    const route = ROUTES.find((entry) => entry.routeId === decodeURIComponent(path.slice("/api/v1/routes/".length)));
-    if (!route) return json(404, { error: "No such route" });
-    return json(200, { routeId: route.routeId, method: route.method, path: route.path, summary: route.summary, quirks: route.quirks ?? [] });
+    const route = manual(decodeURIComponent(path.slice("/api/v1/routes/".length)));
+    return route ? json(200, route) : json(404, { error: "route_not_found" });
   }
   if (method === "POST" && path === "/api/v1/call") {
     const route = ROUTES.find((entry) => entry.routeId === body["route_id"]);
-    if (!route) return json(404, { error: "No such route" });
-    const query = (body["query_params"] ?? {}) as Record<string, string>;
-    if (route.needs && !(route.needs in query)) return json(200, { ok: false, status: 422, error: `Missing parameter ${route.needs}` });
-    return json(200, { ok: true, status: 200, data: route.reply(query) });
+    if (!route) return json(404, { error: "route_not_found" });
+    if (route.auth === "connect_required") return json(401, { error: "unauthenticated_access", message: "access denied, not authenticated" });
+    const query = (body["query"] ?? {}) as Record<string, string>;
+    if (route.needs && !(route.needs in query)) {
+      const errors = [{ field: `query.${route.needs}`, problem: "missing", expected: "string" }];
+      return json(400, { error: "preflight_failed", route_id: route.routeId, errors, learned_quirks: route.quirks ?? [] });
+    }
+    return json(200, { route_id: route.routeId, status: 200, body: route.reply(query), body_truncated: false, latency_ms: 40 });
   }
-  return json(404, { error: "Not found" });
+  return json(404, { error: "not_found" });
 }
 
 if (import.meta.main) {
@@ -95,8 +133,8 @@ if (import.meta.main) {
   createServer((request, response) => {
     let text = "";
     request.on("data", (chunk: Buffer) => (text += chunk.toString()));
-    request.on("end", () => {
-      const reply = answer(request.method ?? "GET", request.url ?? "/", text ? (JSON.parse(text) as Record<string, unknown>) : {});
+    request.on("end", async () => {
+      const reply = await answer(request.method ?? "GET", request.url ?? "/", text ? (JSON.parse(text) as Record<string, unknown>) : {});
       setTimeout(() => response.writeHead(reply.status, { "content-type": "application/json" }).end(reply.body), pause);
     });
   }).listen(4010, "127.0.0.1", () => console.log("Stand-in for Produck on http://127.0.0.1:4010/api/v1"));

@@ -1,30 +1,59 @@
 import { describe, expect, it } from "vitest";
-import { calledIn, providersIn, quirksIn, routesIn } from "../agent/lib/read";
+import { discover } from "../agent/lib/produck";
+import { calledIn, foundIn, isBare, manualOf, quirksIn } from "../agent/lib/read";
 import { shrink } from "../agent/lib/shrink";
+import { answer } from "../stand-in/produck";
 
 describe("reading Produck", () => {
-  it("lists providers once, in Produck's order, whatever the field is called", () => {
-    expect(providersIn({ candidates: [{ provider: "coingecko" }, { provider: { id: "osv" } }, { provider: "coingecko" }] })).toEqual(["coingecko", "osv"]);
-    expect(providersIn({ data: { providers: [{ slug: "nws" }] } })).toEqual(["nws"]);
-    expect(providersIn("oops")).toEqual([]);
+  it("reads what the discovery script returns, and skips a route it can't call", () => {
+    const route = { routeId: "r1", method: "get", path: "/repos/{owner}", about: "A repository", params: ["owner* (path)"], proven: 5 };
+    expect(foundIn({ result: [{ id: "GitHub", routes: [route, { routeId: "r2" }] }, { id: "stripe", routes: [] }, { routes: [] }] })).toEqual([
+      { id: "github", routes: [{ ...route, method: "GET" }] },
+      { id: "stripe", routes: [] },
+    ]);
+    expect(foundIn({ result: null, error: "x is not defined" })).toEqual([]);
   });
-  it("reads the documented route shape and skips what can't be called", () => {
-    const routes = routesIn({ candidates: [{ routeId: "r1", method: "get", path: "/repos/{owner}" }, { routeId: "r2" }] });
-    expect(routes).toEqual([{ routeId: "r1", method: "GET", path: "/repos/{owner}", about: "" }]);
-  });
-  it("finds quirks, at the top or inside the route", () => {
-    expect(quirksIn({ route: { quirks: ["Send a user agent", { summary: "Dates are UTC" }] } })).toEqual(["Send a user agent", "Dates are UTC"]);
+  it("finds quirks in any wording", () => {
+    expect(quirksIn({ learned_quirks: ["Send a user agent", { summary: "Dates are UTC" }] })).toEqual(["Send a user agent", "Dates are UTC"]);
     expect(quirksIn(null)).toEqual([]);
   });
+  it("leaves example replies out of the manual, so none can be quoted", () => {
+    const text = JSON.stringify(manualOf({ routeId: "r", schema: { parameters: [{ name: "ids", in: "query" }], responses: { 200: { example: { usd: 76975 } } } } }));
+    expect(text).toContain("ids");
+    expect(text).not.toContain("76975");
+  });
   it("believes the service's own status over the router's", () => {
-    expect(calledIn({ ok: true, status: 200, data: { status: 422, error: "Missing" } })).toMatchObject({ ok: false, status: 422, body: "Missing" });
-    expect(calledIn({ ok: true, status: 200, data: { ok: true, status: 200, data: { a: 1 } } })).toMatchObject({ ok: true, body: { a: 1 } });
-    expect(calledIn({ ok: true, status: 200, data: { full_name: "octocat/Hello-World" } })).toMatchObject({ ok: true, body: { full_name: "octocat/Hello-World" } });
+    expect(calledIn({ ok: true, status: 200, data: { status: 422, body: { error: "Missing" } } })).toMatchObject({ ok: false, status: 422, body: { error: "Missing" } });
+    expect(calledIn({ ok: true, status: 200, data: { status: 200, body: { a: 1 } } })).toMatchObject({ ok: true, body: { a: 1 } });
   });
-  it("tells a missing key from a bad request", () => {
-    expect(calledIn({ ok: false, status: 400, data: { error: "Provider credentials required", connect_url: "https://example.com" } }).needsKey).toBe(true);
-    expect(calledIn({ ok: false, status: 400, data: { error: "Missing parameter ids" } }).needsKey).toBe(false);
+  it("tells a missing account from a bad request", () => {
+    expect(calledIn({ ok: false, status: 401, data: { error: "unauthenticated_access" } }).needsKey).toBe(true);
+    expect(calledIn({ ok: false, status: 400, data: { error: "preflight_failed" } }).needsKey).toBe(false);
   });
+  it("sees that an empty reply is empty", () => {
+    expect([{}, [], null, ""].every(isBare)).toBe(true);
+    expect(isBare({ price: 0 })).toBe(false);
+  });
+});
+
+it("ranks services in one request and keeps only the routes that are open", async () => {
+  process.env.PRODUCK_API_KEY = "stand-in";
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    const reply = await answer("POST", "/api/v1/search/code", JSON.parse(String(init.body)) as Record<string, unknown>);
+    return new Response(reply.body, { status: reply.status });
+  }) as typeof fetch;
+  try {
+    const found = foundIn((await discover('current price of "bitcoin"')).data);
+    expect(found.map((entry) => [entry.id, entry.routes.length])).toEqual([
+      ["coingecko", 1],
+      ["twelve-data", 1],
+      ["defillama", 0],
+    ]);
+    expect(found[0]?.routes[0]?.params).toEqual(["vs_currencies* (query)"]);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 it("shrinks a huge reply until it fits, and says what it left out", () => {

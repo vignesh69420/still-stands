@@ -1,82 +1,88 @@
-/** Reads Produck's replies without assuming more about their shape than its docs promise. */
+/** Reads Produck's replies into the few fields this app uses, and survives a field that is missing. */
 
 type Fields = Record<string, unknown>;
 const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
-
-const text = (fields: Fields, ...names: string[]): string => {
-  for (const name of names) {
-    const value = fields[name];
-    if (typeof value === "string" && value.trim() !== "") return value.trim();
-    if (isFields(value)) {
-      const inner = text(value, "id", "slug", "name");
-      if (inner) return inner;
-    }
-  }
-  return "";
-};
-
-/** `candidates` is the documented name. The others are what a list of results is usually called. */
-export function listOf(data: unknown): Fields[] {
-  if (Array.isArray(data)) return data.filter(isFields);
-  if (!isFields(data)) return [];
-  for (const name of ["candidates", "providers", "routes", "results", "services", "data"]) {
-    const value = data[name];
-    if (Array.isArray(value)) return value.filter(isFields);
-    if (isFields(value)) {
-      const inner = listOf(value);
-      if (inner.length > 0) return inner;
-    }
-  }
-  return [];
-}
-
-/** Provider ids in the order Produck ranked them, each once. */
-export function providersIn(data: unknown): string[] {
-  const ids = listOf(data).map((entry) => text(entry, "provider", "providerId", "provider_id", "slug", "serviceId", "service", "id"));
-  return [...new Set(ids.filter((id) => id !== "").map((id) => id.toLowerCase()))];
-}
+const words = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 export interface RouteCard {
   readonly routeId: string;
   readonly method: string;
   readonly path: string;
   readonly about: string;
+  /** "vs_currencies* (query)": the star marks a required one. */
+  readonly params: readonly string[];
+  /** How many good replies Produck has on record for this route, from every caller. */
+  readonly proven: number;
 }
 
-export function routesIn(data: unknown): RouteCard[] {
-  return listOf(data).flatMap((entry) => {
-    const routeId = text(entry, "routeId", "route_id", "id");
-    const path = text(entry, "path", "url");
-    if (!routeId || !path) return [];
-    return [
-      {
-        routeId,
-        method: (text(entry, "method") || "GET").toUpperCase(),
-        path,
-        about: text(entry, "summary", "description", "title", "name", "operationId").slice(0, 180),
-      },
-    ];
+export interface Found {
+  readonly id: string;
+  readonly routes: readonly RouteCard[];
+}
+
+/** The discovery script's result: services in Produck's order, each with the routes this key can call. */
+export function foundIn(data: unknown): Found[] {
+  const list = isFields(data) ? data["result"] : data;
+  if (!Array.isArray(list)) return [];
+  return list.filter(isFields).flatMap((entry) => {
+    const id = words(entry["id"]).toLowerCase();
+    if (!id) return [];
+    const routes = Array.isArray(entry["routes"]) ? entry["routes"].filter(isFields) : [];
+    return [{ id, routes: routes.flatMap(cardOf) }];
   });
+}
+
+function cardOf(route: Fields): RouteCard[] {
+  const routeId = words(route["routeId"]);
+  const path = words(route["path"]);
+  if (!routeId || !path) return [];
+  const params = Array.isArray(route["params"]) ? route["params"].filter((name): name is string => typeof name === "string") : [];
+  return [
+    {
+      routeId,
+      method: (words(route["method"]) || "GET").toUpperCase(),
+      path,
+      about: words(route["about"]).slice(0, 180),
+      params,
+      proven: typeof route["proven"] === "number" ? route["proven"] : 0,
+    },
+  ];
 }
 
 /** What Produck has learned about a route from earlier callers' mistakes. */
 export function quirksIn(data: unknown): string[] {
-  if (!isFields(data)) return [];
-  for (const name of ["quirks", "knownQuirks", "known_quirks", "learnedQuirks", "notes"]) {
-    const value = data[name];
-    if (Array.isArray(value)) {
-      return value
-        .map((quirk) => (typeof quirk === "string" ? quirk : isFields(quirk) ? text(quirk, "summary", "description", "text", "note", "fix", "message") : ""))
-        .filter((quirk) => quirk !== "")
-        .map((quirk) => quirk.slice(0, 240))
-        .slice(0, 4);
-    }
-  }
-  for (const name of ["route", "data", "card"]) {
-    const inner = quirksIn(data[name]);
-    if (inner.length > 0) return inner;
-  }
-  return [];
+  const quirks = isFields(data) ? data["learned_quirks"] : null;
+  if (!Array.isArray(quirks)) return [];
+  return quirks
+    .map((quirk) => {
+      if (!isFields(quirk)) return words(quirk);
+      const told = ["summary", "description", "text", "note", "fix", "message"].map((name) => words(quirk[name])).find(Boolean);
+      return told ?? JSON.stringify(quirk);
+    })
+    .filter((quirk) => quirk !== "")
+    .map((quirk) => quirk.slice(0, 240))
+    .slice(0, 4);
+}
+
+/** The parts of a route's schema that help to call it. Example replies are left out, so none can pass for evidence. */
+export function manualOf(data: unknown): unknown {
+  if (!isFields(data)) return data;
+  const schema = isFields(data["schema"]) ? data["schema"] : {};
+  const card = isFields(data["card"]) ? data["card"] : {};
+  const parameters = Array.isArray(schema["parameters"]) ? schema["parameters"].filter(isFields) : [];
+  return {
+    route_id: data["routeId"],
+    about: words(card["description"]) || words(data["summary"]),
+    parameters: parameters.map((entry) => ({
+      name: entry["name"],
+      in: entry["in"],
+      required: entry["required"] === true,
+      about: words(entry["description"]).slice(0, 220),
+      schema: entry["schema"],
+    })),
+    body: card["requestBody"],
+    learned_quirks: data["learned_quirks"],
+  };
 }
 
 export interface Called {
@@ -86,23 +92,16 @@ export interface Called {
   readonly needsKey: boolean;
 }
 
-/** A router can answer 200 about a service that answered 404, so the inner status wins when there is one. */
+/** Produck answers 200 about a service that answered 404, so the inner status wins when there is one. */
 export function calledIn(answer: { ok: boolean; status: number; data: unknown }): Called {
-  const data = answer.data;
+  const { data } = answer;
   if (!isFields(data)) return { ok: answer.ok, status: answer.status, body: data, needsKey: answer.status === 401 };
-  const inner = ["status", "statusCode", "status_code", "upstreamStatus", "upstream_status"]
-    .map((name) => data[name])
-    .find((value): value is number => typeof value === "number" && value >= 100 && value < 600);
-  const status = inner ?? answer.status;
-  const said = data["ok"] ?? data["success"];
-  const ok = answer.ok && status < 400 && said !== false;
-  const wrapped = inner !== undefined || said !== undefined;
-  const body = wrapped ? (data["data"] ?? data["body"] ?? data["response"] ?? data["result"] ?? data["error"] ?? data) : data;
-  const needsKey =
-    !ok &&
-    (status === 401 ||
-      status === 403 ||
-      ["connectUrl", "connect_url", "authorizationUrl"].some((name) => typeof data[name] === "string") ||
-      /credential|api key|connect url|not connected/i.test(JSON.stringify(data["error"] ?? data["message"] ?? "")));
-  return { ok, status, body, needsKey };
+  const inner = data["status"];
+  const status = typeof inner === "number" && inner >= 100 && inner < 600 ? inner : answer.status;
+  const ok = answer.ok && status < 400;
+  return { ok, status, body: "body" in data ? data["body"] : data, needsKey: !ok && (status === 401 || status === 403) };
 }
+
+/** `{}` and `[]` say that nothing matched. That is often a wrong name, and never proof on its own. */
+export const isBare = (body: unknown): boolean =>
+  body === null || body === "" || (Array.isArray(body) && body.length === 0) || (isFields(body) && Object.keys(body).length === 0);

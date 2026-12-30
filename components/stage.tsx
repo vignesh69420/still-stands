@@ -73,6 +73,16 @@ function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "
             <>
               <p className={cn("font-mono break-words tabular-nums", sizeFor(pillar.quote))}>{pillar.quote}</p>
               <p className="mt-2 text-sm leading-5 text-pretty text-muted-foreground">{pillar.says}</p>
+              {pillar.page && (
+                <a
+                  href={pillar.page}
+                  target="_blank"
+                  rel="noreferrer nofollow"
+                  className="mt-1 block truncate rounded-sm font-mono text-xs text-muted-foreground underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                >
+                  {new URL(pillar.page).hostname.replace(/^www\./, "")}
+                </a>
+              )}
             </>
           ) : (
             <p className="line-clamp-5 font-mono text-xs leading-5 break-words text-muted-foreground">{pillar.text.slice(0, 220)}</p>

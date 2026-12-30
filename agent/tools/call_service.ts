@@ -3,17 +3,17 @@ import { z } from "zod";
 import type { CallOutput } from "../../lib/case";
 import { serviceName } from "../../lib/catalogue";
 import { addEvidence, dossier, offIn, spend } from "../lib/dossier";
-import { originOf } from "../lib/judge";
 import { callRoute } from "../lib/produck";
-import { calledIn } from "../lib/read";
+import { calledIn, isBare } from "../lib/read";
 import { shrink } from "../lib/shrink";
 import { isReading } from "./find_service";
 
 const values = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]));
+const EMPTY = "The reply was empty. The name or id may be wrong, so this proves nothing yet.";
 
 export default defineTool({
   description:
-    "Call one route through Produck and keep the reply as evidence. Ask for a small reply: few rows, only the fields you need. A refused call says why, so fix it and call again.",
+    "Call one route through Produck and keep the reply as evidence. Ask for a small reply: few rows, only the fields you need, and short extracts when it searches the web. A refused call says why, so fix it and call again.",
   inputSchema: z.object({
     route_id: z.string().min(1).max(200),
     path_params: values.optional().describe("Values for the {placeholders} in the path."),
@@ -40,12 +40,13 @@ export default defineTool({
       const problem = called.needsKey ? "needs-key" : called.status >= 400 && called.status < 500 ? "refused" : "failed";
       return { ...base, ok: false, evidenceId: null, status: called.status, ms: answer.ms, text, problem };
     }
-    const evidenceId = addEvidence({ service: route.service, origin: originOf(route.service, args), path: base.path, at: base.at, text });
+    if (isBare(called.body)) return { ...base, ok: false, evidenceId: null, status: called.status, ms: answer.ms, text: EMPTY, problem: "empty" };
+    const evidenceId = addEvidence({ service: route.service, path: base.path, at: base.at, text });
     return { ...base, ok: true, evidenceId, status: called.status, ms: answer.ms, text, problem: null };
   },
   toModelOutput(output) {
     if (output.ok) return { type: "text", value: `evidence_id: ${output.evidenceId}\nfrom: ${output.service}\n${output.text}` };
-    const hint = output.problem === "refused" ? "\nRead the route, fix the arguments and call once more, or use another service." : "\nUse another service.";
+    const hint = output.problem === "refused" || output.problem === "empty" ? "\nRead the route, fix the arguments and call once more, or use another service." : "\nUse another service.";
     return { type: "error-text", value: `${output.status || "no answer"}: ${output.text}${output.problem === "off" ? "" : hint}` };
   },
 });

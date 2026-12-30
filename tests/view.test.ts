@@ -21,7 +21,7 @@ const ruled = (...services: string[]) =>
     kind: "verdict",
     verdict: "stands",
     finding: "It does.",
-    supports: services.map((service, index) => ({ evidenceId: `e${index}`, service, path: `/${service}`, quote: "q", says: "s", reads: "for" as const, at: "2026-12-30T00:00:00Z" })),
+    supports: services.map((service, index) => ({ evidenceId: `e${index}`, service, path: `/${service}`, page: null, quote: "q", says: "s", reads: "for" as const, at: "2026-12-30T00:00:00Z" })),
   });
 const names = (view: ReturnType<typeof viewOf>) => view.places.map((place) => (place ? `${place.service}:${place.state}` : null));
 

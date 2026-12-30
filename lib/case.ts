@@ -5,12 +5,16 @@ export interface FoundRoute {
   readonly method: string;
   readonly path: string;
   readonly about: string;
+  readonly params: readonly string[];
+  /** Good replies Produck has on record for this route, from every caller. */
+  readonly proven: number;
 }
 
 export interface FoundService {
   readonly id: string;
   readonly name: string;
-  readonly state: "ready" | "off" | "needs-key" | "unknown";
+  /** closed: every route that fits needs an account of its own. */
+  readonly state: "ready" | "off" | "closed";
   readonly routes: readonly FoundRoute[];
 }
 
@@ -46,13 +50,15 @@ export interface CallOutput {
   readonly at: string;
   /** Exactly the text the model was given, or the reason it got none. */
   readonly text: string;
-  readonly problem: "refused" | "off" | "needs-key" | "failed" | null;
+  readonly problem: "refused" | "off" | "needs-key" | "empty" | "failed" | null;
 }
 
 export interface Support {
   readonly evidenceId: string;
   readonly service: string;
   readonly path: string;
+  /** The page the quote is from, when the service searched the web. */
+  readonly page: string | null;
   readonly quote: string;
   readonly says: string;
   readonly reads: "for" | "against";

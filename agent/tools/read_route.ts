@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { RouteOutput } from "../../lib/case";
 import { dossier, spend } from "../lib/dossier";
 import { inspectRoute } from "../lib/produck";
-import { quirksIn } from "../lib/read";
+import { manualOf, quirksIn } from "../lib/read";
 import { shrink } from "../lib/shrink";
 
 export default defineTool({
@@ -22,7 +22,7 @@ export default defineTool({
       service: known.service,
       path: known.path,
       quirks: quirksIn(answer.data),
-      details: shrink(answer.data, 3_500),
+      details: shrink(manualOf(answer.data), 4_000),
       ms: answer.ms,
       saved: answer.saved === true,
     };
