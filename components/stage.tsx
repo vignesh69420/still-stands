@@ -2,7 +2,7 @@
 
 import { Check, CircleDashed, PowerOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { service, serviceName } from "@/lib/catalogue";
+import { isWebSearch, service, serviceName } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
 import type { CaseView, Pillar, Standing } from "@/lib/view";
 import { Evidence } from "./evidence";
@@ -20,6 +20,8 @@ const WORDS: Record<Standing, { label: string; tone: string }> = {
 /** The claim is a slab. Each source is a pillar under it, and any pillar can be knocked out. */
 export function Stage({ view, onKnockOut }: { view: CaseView; onKnockOut?: (service: string) => void }) {
   const { label, tone } = WORDS[view.standing];
+  const { searches, liveCalls, upstreamErrors, quirksRead, verdictsRefused } = view.metrics;
+  const hasTelemetry = view.survived > 0 || searches > 0 || liveCalls > 0 || upstreamErrors > 0 || quirksRead > 0 || verdictsRefused > 0;
   return (
     <section aria-label="The claim and its sources">
       <div className="slab relative z-10 rounded-2xl border bg-card p-5 shadow-sm sm:p-7" data-lean={leanOf(view)}>
@@ -32,10 +34,39 @@ export function Stage({ view, onKnockOut }: { view: CaseView; onKnockOut?: (serv
         <p className="mt-3 min-h-10 text-sm leading-5 text-pretty text-muted-foreground" aria-live="polite">
           {view.finding ?? (view.doing ? `${view.doing}…` : view.standing === "stopped" ? "The check stopped before a verdict." : "")}
         </p>
-        {view.survived > 0 && (
-          <p className="mt-2 text-sm">
-            Survived <span className="font-mono tabular-nums">{view.survived}</span> {view.survived === 1 ? "knock-out" : "knock-outs"}
-          </p>
+        {hasTelemetry && (
+          <ul aria-label="Produck telemetry" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t pt-3 text-xs text-muted-foreground">
+            {view.survived > 0 && (
+              <li className="font-medium text-foreground">
+                Survived <span className="font-mono tabular-nums">{view.survived}</span> {view.survived === 1 ? "knock-out" : "knock-outs"}
+              </li>
+            )}
+            {upstreamErrors > 0 && (
+              <li className="font-medium text-foreground">
+                Recovered from <span className="font-mono tabular-nums">{upstreamErrors}</span> upstream {upstreamErrors === 1 ? "error" : "errors"}
+              </li>
+            )}
+            {searches > 0 && (
+              <li>
+                <span className="font-mono tabular-nums">{searches}</span> Produck {searches === 1 ? "search" : "searches"}
+              </li>
+            )}
+            {liveCalls > 0 && (
+              <li>
+                <span className="font-mono tabular-nums">{liveCalls}</span> live {liveCalls === 1 ? "call" : "calls"}
+              </li>
+            )}
+            {quirksRead > 0 && (
+              <li>
+                <span className="font-mono tabular-nums">{quirksRead}</span> learned {quirksRead === 1 ? "quirk" : "quirks"} read
+              </li>
+            )}
+            {verdictsRefused > 0 && (
+              <li>
+                <span className="font-mono tabular-nums">{verdictsRefused}</span> weak {verdictsRefused === 1 ? "verdict" : "verdicts"} refused by code
+              </li>
+            )}
+          </ul>
         )}
       </div>
       <ol className={cn("grid gap-3 px-3 sm:gap-6 sm:px-10", view.places.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2")}>
@@ -69,12 +100,15 @@ interface ColumnProps {
 function Column({ pillar, side, waiting, onKnockOut }: ColumnProps) {
   const name = serviceName(pillar.service);
   const out = pillar.state === "out";
+  const web = isWebSearch(pillar.service);
   return (
     <div className="pillar-in h-full">
       <div className="pillar flex h-full min-h-60 flex-col rounded-b-2xl border border-t-0 bg-card/60 p-4 sm:p-5" data-state={pillar.state} data-side={side}>
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <h2 className={cn("truncate text-sm font-medium", out && "line-through")}>{name}</h2>
-          <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{service(pillar.service)?.category}</span>
+          <span className="shrink-0 rounded-full border px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+            {web ? "Web page" : service(pillar.service)?.category ? `API · ${service(pillar.service)?.category}` : "Primary API"}
+          </span>
         </div>
         <div className="mt-3 flex-1">
           {pillar.quote ? (

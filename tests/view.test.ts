@@ -63,4 +63,59 @@ describe("the stage", () => {
     const view = viewOf([...standing, user(knockOutMessage("defillama", "DefiLlama")), did("no_verdict", { kind: "no-verdict", reason: "Only one source is left." })], false);
     expect(view).toMatchObject({ standing: "collapsed", finding: "Only one source is left." });
   });
+
+  it("tracks batch switches, upstream recoveries, and builds a portable proof receipt", async () => {
+    const { knockOutManyMessage, bringBackManyMessage } = await import("../lib/switches");
+    const { buildReceipt, formatReceiptMarkdown } = await import("../lib/receipt");
+    const failedCall = did("call_service", {
+      kind: "called",
+      ok: false,
+      evidenceId: null,
+      service: "finnhub",
+      method: "GET",
+      path: "/quote",
+      status: 502,
+      ms: 400,
+      at: "2026-12-30T00:00:00Z",
+      text: "Bad gateway",
+      problem: "failed",
+    });
+    const searched = did("find_service", {
+      kind: "found",
+      need: "crypto price",
+      services: [
+        { id: "coingecko", name: "CoinGecko", state: "ready", routes: [] },
+        { id: "defillama", name: "DefiLlama", state: "ready", routes: [] },
+      ],
+      ms: 120,
+      saved: false,
+    });
+    const batchOut = user(
+      knockOutManyMessage([
+        { id: "exa", name: "Exa" },
+        { id: "tavily", name: "Tavily" },
+      ]),
+    );
+    const batchBack = user(
+      bringBackManyMessage([
+        { id: "exa", name: "Exa" },
+        { id: "tavily", name: "Tavily" },
+      ]),
+    );
+    const view = viewOf([user("A claim"), searched, failedCall, called("coingecko", "e0"), called("defillama", "e1"), ruled("defillama", "coingecko"), batchOut], false);
+    expect(view.off.has("exa")).toBe(true);
+    expect(view.off.has("tavily")).toBe(true);
+    expect(view.metrics).toMatchObject({ searches: 1, servicesRanked: 2, liveCalls: 3, upstreamErrors: 1, quirksRead: 0, verdictsRefused: 0 });
+    const receipt = buildReceipt(view, "2026-12-30T12:00:00Z");
+    expect(receipt.standing).toBe("stands");
+    expect(receipt.sources).toHaveLength(2);
+    expect(receipt.sources[0]?.sourceType).toBe("primary_api");
+    expect(receipt.knockedOutServices).toEqual(["exa", "tavily"]);
+    const md = formatReceiptMarkdown(view, "2026-12-30T12:00:00Z");
+    expect(md).toContain("## Still Stands — Stands");
+    expect(md).toContain("1 upstream error recovered");
+
+    const restored = viewOf([user("A claim"), batchOut, batchBack], false);
+    expect(restored.off.size).toBe(0);
+  });
 });

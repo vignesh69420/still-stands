@@ -1,5 +1,5 @@
 import type { Support, Verdict } from "../../lib/case";
-import { serviceName } from "../../lib/catalogue";
+import { isWebSearch, serviceName } from "../../lib/catalogue";
 
 /**
  * The model says what each source reads. This file decides the verdict, and refuses one the
@@ -58,9 +58,6 @@ export function isQuoted(quote: string, text: string): boolean {
   return false;
 }
 
-/** Services that search the web or read a page of it. Each page they quote is its own source. */
-const WEB_SEARCH = new Set(["exa", "tavily", "firecrawl", "parallel"]);
-
 /** Sites that belong to a service in the catalogue, so the same data can't count again through the web. */
 const HOME: readonly (readonly [RegExp, string])[] = [
   [/(^|\.)coingecko\.com$/, "coingecko"],
@@ -77,32 +74,57 @@ const HOME: readonly (readonly [RegExp, string])[] = [
   [/(^|\.)twelvedata\.com$/, "twelve-data"],
   [/(^|\.)defillama\.com$/, "defillama"],
   [/(^|\.)huggingface\.co$/, "hugging-face"],
+  [/(^|\.)vercel\.com$/, "vercel"],
+  [/(^|\.)apollo\.io$/, "apollo"],
+  [/(^|\.)companyenrich\.com$/, "companyenrich"],
+  [/(^|\.)graphhopper\.com$/, "graphhopper"],
+  [/(^|\.)openrouter\.ai$/, "openrouter"],
+  [/(^|\.)replicate\.com$/, "replicate"],
+  [/(^|\.)supadata\.ai$/, "supadata"],
 ];
+
+/** Search engines' own wrapper domains: a quote from the search engine's own host isn't an independent publisher. */
+const SELF_HOST: Readonly<Record<string, RegExp>> = {
+  exa: /(^|\.)exa\.ai$/,
+  tavily: /(^|\.)tavily\.com$/,
+  firecrawl: /(^|\.)firecrawl\.dev$/,
+  parallel: /(^|\.)parallel\.ai$/,
+};
 
 interface Source {
   /** Who the data really comes from. Two services passing on one origin are one source. */
   readonly origin: string;
   readonly page: string | null;
+  readonly selfHosted?: true;
 }
 
 /** Where a quote really comes from, or null when a web search can't say which page holds it. */
 export function sourceOf(item: Evidence, quote: string): Source | null {
-  if (!WEB_SEARCH.has(item.service)) return { origin: item.service === "open-meteo-geocoding" ? "open-meteo" : item.service, page: null };
+  if (!isWebSearch(item.service)) return { origin: item.service === "open-meteo-geocoding" ? "open-meteo" : item.service, page: null };
   const url = item.page && isPage(item.page) ? item.page : pagesIn(item.text).find((entry) => isQuoted(quote, entry.text))?.url;
   if (!url) return null;
   const host = new URL(url).hostname.replace(/^www\./, "");
+  if (SELF_HOST[item.service]?.test(host)) return { origin: item.service, page: url, selfHosted: true };
   return { origin: HOME.find(([site]) => site.test(host))?.[1] ?? host, page: url };
 }
 
 const isPage = (url: string): boolean => URL.canParse(url) && /^https?:/.test(url);
+
+const urlOf = (record: Record<string, unknown>): string | undefined => {
+  for (const key of ["url", "link", "source_url", "sourceUrl"]) {
+    const value = record[key];
+    if (typeof value === "string" && isPage(value)) return value;
+  }
+  return undefined;
+};
 
 function pagesIn(text: string): { url: string; text: string }[] {
   const pages: { url: string; text: string }[] = [];
   const walk = (value: unknown): void => {
     if (Array.isArray(value)) value.forEach(walk);
     else if (typeof value === "object" && value !== null) {
-      const url = (value as { url?: unknown }).url;
-      if (typeof url === "string" && isPage(url)) pages.push({ url, text: JSON.stringify(value) });
+      const url = urlOf(value as Record<string, unknown>);
+      if (url) pages.push({ url, text: JSON.stringify(value) });
       else Object.values(value).forEach(walk);
     }
   };
@@ -127,6 +149,9 @@ export function rule(readings: readonly Reading[], evidence: readonly Evidence[]
     }
     const source = sourceOf(item, reading.quote);
     if (!source) return { ok: false, why: `"${reading.quote}" isn't within one page of ${item.id}. Quote the text of a single result.` };
+    if (source.selfHosted) {
+      return { ok: false, why: `That result is on ${name}'s own domain, not an independent publisher. Quote a third-party page or call another service.` };
+    }
     if (off.has(source.origin)) {
       return { ok: false, why: `That page is ${serviceName(source.origin)}'s own, and ${serviceName(source.origin)} is switched off. Quote another page.` };
     }

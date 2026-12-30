@@ -1,16 +1,17 @@
 "use client";
 
+import { Download } from "lucide-react";
 import { useEveAgent } from "eve/react";
 import { useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { serviceName } from "@/lib/catalogue";
 import type { Recording } from "@/lib/recording";
 import { RECORDINGS } from "@/lib/recordings";
-import { bringBackMessage, knockOutMessage } from "@/lib/switches";
+import { bringBackManyMessage, bringBackMessage, knockOutManyMessage, knockOutMessage } from "@/lib/switches";
 import { useRecorder } from "@/lib/use-recorder";
 import { courseOf, viewOf } from "@/lib/view";
 import { Composer } from "./composer";
 import { Desk } from "./desk";
-import { RecordingPicture } from "./recording-picture";
 import { Recordings } from "./recordings";
 import { Replay } from "./replay";
 
@@ -55,6 +56,28 @@ export function Checker() {
     });
   }
 
+  function moveMany(services: readonly string[], on: boolean) {
+    if (services.length === 0) return;
+    if (services.length === 1 && services[0]) {
+      move(services[0], on);
+      return;
+    }
+    const entries = services.map((id) => ({ id, name: serviceName(id) }));
+    agent.send(on ? bringBackManyMessage(entries) : knockOutManyMessage(entries)).catch(() => {
+      setNotice("Those services couldn't be switched. Try again.");
+    });
+  }
+
+  function downloadRecording(recording: Recording) {
+    const blob = new Blob([JSON.stringify(recording, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `recording-${recording.at.slice(0, 19).replace(/[:T]/g, "-")}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   if (replaying) return <Replay key={replaying.at} recording={replaying} onNew={() => setReplaying(null)} />;
 
   const alert = notice && (
@@ -86,13 +109,18 @@ export function Checker() {
         view={view}
         notice={alert}
         onSwitch={agent.session?.sessionId ? move : undefined}
+        onSwitchMany={agent.session?.sessionId ? moveMany : undefined}
         onNew={() => {
           setNotice(null);
           agent.newSession();
         }}
       />
       {kept && (
-        <RecordingPicture recording={kept} />
+        <div className="mx-auto mb-10 flex justify-center">
+          <Button variant="outline" size="sm" onClick={() => downloadRecording(kept)}>
+            <Download /> Download recording JSON
+          </Button>
+        </div>
       )}
     </>
   );
