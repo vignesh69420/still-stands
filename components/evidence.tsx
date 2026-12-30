@@ -22,7 +22,7 @@ export function Evidence({ pillar }: { pillar: Pillar }) {
             {pillar.method} {pillar.path}
           </DialogDescription>
         </DialogHeader>
-        <pre className="max-h-[55vh] min-w-0 overflow-auto rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
+        <pre className="max-h-[55vh] min-w-0 overflow-auto overscroll-contain rounded-lg border bg-muted/40 p-4 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap">
           <Marked text={pillar.text} quote={pillar.quote} />
         </pre>
         <p className="text-xs text-muted-foreground">

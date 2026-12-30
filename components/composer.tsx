@@ -28,6 +28,8 @@ export function Composer({ busy, onClaim }: { busy: boolean; onClaim: (claim: st
         </label>
         <textarea
           id={field}
+          name="claim"
+          autoComplete="off"
           value={claim}
           maxLength={MAX_CLAIM}
           rows={2}

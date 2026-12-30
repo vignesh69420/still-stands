@@ -7,6 +7,9 @@ const REPO = "https://github.com/vignesh69420/still-stands";
 export default function Page() {
   return (
     <div className="flex min-h-dvh flex-col">
+      <a href="#main" className="sr-only rounded-md bg-foreground px-3 py-2 text-sm text-background focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-20">
+        Skip to the check
+      </a>
       {REHEARSAL && <p className="bg-split px-4 py-1.5 text-center text-sm font-medium text-background">Rehearsal: the services and the AI are stand-ins, so nothing here is real.</p>}
       <header className="border-b">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
@@ -22,7 +25,7 @@ export default function Page() {
           </a>
         </div>
       </header>
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <Checker />
       </main>
     </div>
