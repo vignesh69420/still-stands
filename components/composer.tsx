@@ -9,7 +9,6 @@ const EXAMPLES = [
   "One Apple share costs more than $300",
   "One US dollar buys more than 90 Indian rupees today",
   "Bitcoin is worth more than $100,000 right now",
-  "It is below freezing in Fairbanks, Alaska right now",
   "The Great Wall of China is visible from the Moon",
 ];
 

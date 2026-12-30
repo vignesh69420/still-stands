@@ -21,9 +21,10 @@ export function Replay({ recording, onNew }: { recording: Recording; onNew: () =
     <Desk
       view={view}
       onNew={onNew}
+      recorded
       notice={
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm">
-          <p>
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm">
+          <p className="min-w-0 flex-1 text-pretty">
             Recorded run from <time dateTime={recording.at}>{when(recording.at)}</time>. The replies were real then, long ones are cut short, and nothing here is live.
           </p>
           <Button variant="ghost" size="sm" onClick={() => setCount(0)}>

@@ -4,7 +4,7 @@ Paste a claim. An agent finds live services to check it, and gives a verdict onl
 
 **Live:** https://still-stands.vercel.app · Built for the Produck Quackathon, 30 December 2026 to 1 January 2027.
 
-The theme was *give your agents the best services for any task*. The best service for a task can also be down, slow or wrong, and most agents then stop or make something up. This one asks Produck for another service, in front of you, and carries on.
+The theme was *give your agents the best services for any task*. The best service for a task can also be down, slow or wrong, and most agents then stop or make something up. This one finds another through Produck, in front of you, and carries on.
 
 ## What happens
 
@@ -21,7 +21,7 @@ flowchart TD
 
 - **It starts with no services.** The instructions name none. For every claim the agent says what it needs to know, and Produck ranks the services that could answer.
 - **Every fact comes through Produck.** The agent has no web search and no browser. A refused call comes back with the reason, the agent reads the route and the quirks Produck learned, fixes the call and tries again.
-- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to search again. You can do it in the middle of a check.
+- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to find another through Produck. You can do it in the middle of a check.
 - **It admits defeat.** When fewer than two sources are left, the claim falls to "Can't tell", with what was missing.
 
 ## What the model can't do

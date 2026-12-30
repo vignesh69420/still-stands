@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 export function Switchboard({
   off,
   holding,
+  recorded = false,
   onSwitch,
 }: {
   off: ReadonlySet<string>;
   holding: ReadonlySet<string>;
+  recorded?: boolean;
   onSwitch?: ((service: string, on: boolean) => void) | undefined;
 }) {
   return (
@@ -19,7 +21,9 @@ export function Switchboard({
       <h2 id="switchboard" className="text-sm font-medium">
         Services
       </h2>
-      <p className="mt-1 text-sm leading-5 text-muted-foreground">Switch any of them off. The agent has to manage without it.</p>
+      <p className="mt-1 text-sm leading-5 text-pretty text-muted-foreground">
+        {recorded ? "In a live check you can switch any of them off." : "Switch any of them off. The agent has to manage without it."}
+      </p>
       <ul className="mt-3 divide-y">
         {OPEN_SERVICES.map((entry) => {
           const on = !off.has(entry.id);
