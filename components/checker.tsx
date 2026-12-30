@@ -10,6 +10,7 @@ import { useRecorder } from "@/lib/use-recorder";
 import { courseOf, viewOf } from "@/lib/view";
 import { Composer } from "./composer";
 import { Desk } from "./desk";
+import { RecordingPicture } from "./recording-picture";
 import { Recordings } from "./recordings";
 import { Replay } from "./replay";
 
@@ -91,10 +92,7 @@ export function Checker() {
         }}
       />
       {kept && (
-        <details className="mx-auto mb-10 w-full max-w-6xl px-4 text-sm">
-          <summary>Recording</summary>
-          <textarea readOnly aria-label="Recording" className="mt-2 h-40 w-full border p-3 font-mono text-xs" value={JSON.stringify(kept)} />
-        </details>
+        <RecordingPicture recording={kept} />
       )}
     </>
   );
