@@ -101,7 +101,8 @@ export function calledIn(answer: { ok: boolean; status: number; data: unknown })
   if (!isFields(data)) return { ok: answer.ok, status: answer.status, body: data, needsKey: answer.status === 401 };
   const inner = data["status"];
   const status = typeof inner === "number" && inner >= 100 && inner < 600 ? inner : answer.status;
-  const ok = answer.ok && status < 400;
+  // A redirect carries an address, not an answer.
+  const ok = answer.ok && status < 300;
   return { ok, status, body: "body" in data ? data["body"] : data, needsKey: !ok && (status === 401 || status === 403) };
 }
 

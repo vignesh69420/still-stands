@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import type { CallOutput } from "../../lib/case";
 import { serviceName } from "../../lib/catalogue";
-import { addEvidence, dossier, offIn, spend } from "../lib/dossier";
+import { addEvidence, claimIn, dossier, offIn, spend } from "../lib/dossier";
 import { callRoute, isReading } from "../lib/produck";
 import { calledIn, isBare } from "../lib/read";
 import { shrink } from "../lib/shrink";
@@ -34,13 +34,14 @@ export default defineTool({
     const args = { ...(path_params && { path_params }), ...(query && { query }), ...(body && { body }) };
     const answer = await callRoute(route_id, args, ctx.abortSignal);
     const called = calledIn(answer);
-    const text = shrink(called.body, called.ok ? undefined : 900);
+    const text = called.ok ? shrink(called.body, undefined, claimIn(ctx.messages)) : shrink(called.body, 900);
     if (!called.ok) {
-      const problem = called.needsKey ? "needs-key" : called.status >= 400 && called.status < 500 ? "refused" : "failed";
+      const problem = called.needsKey ? "needs-key" : called.status >= 300 && called.status < 500 ? "refused" : "failed";
       return { ...base, ok: false, evidenceId: null, status: called.status, ms: answer.ms, text, problem };
     }
     if (isBare(called.body)) return { ...base, ok: false, evidenceId: null, status: called.status, ms: answer.ms, text: EMPTY, problem: "empty" };
-    const evidenceId = addEvidence({ service: route.service, path: base.path, at: base.at, text });
+    const page = typeof body?.["url"] === "string" ? body["url"] : undefined;
+    const evidenceId = addEvidence({ service: route.service, path: base.path, at: base.at, text, ...(page && { page }) });
     return { ...base, ok: true, evidenceId, status: called.status, ms: answer.ms, text, problem: null };
   },
   toModelOutput(output) {

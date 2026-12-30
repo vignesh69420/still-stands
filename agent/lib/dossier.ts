@@ -41,13 +41,16 @@ const nextNumber = (evidence: readonly Evidence[]): number =>
   evidence.reduce((highest, item) => Math.max(highest, Number(item.id.slice(1))), 0) + 1;
 
 /** The services the visitor has knocked out, read from the conversation this call was made in. */
-export function offIn(messages: readonly ModelMessage[]): Set<string> {
-  const said = messages
+export const offIn = (messages: readonly ModelMessage[]): Set<string> => switchedOff(saidIn(messages));
+
+/** The claim opens the conversation, and one conversation holds one claim. */
+export const claimIn = (messages: readonly ModelMessage[]): string => saidIn(messages)[0] ?? "";
+
+const saidIn = (messages: readonly ModelMessage[]): string[] =>
+  messages
     .filter((message) => message.role === "user")
     .flatMap((message) =>
       typeof message.content === "string"
         ? [message.content]
         : message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])),
     );
-  return switchedOff(said);
-}

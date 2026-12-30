@@ -65,3 +65,9 @@ it("won't guess which page a quote is from", () => {
   expect(sourceOf(web, "not there")).toBeNull();
   expect(sourceOf({ ...web, text: "cut off {" }, "cut off")).toBeNull();
 });
+
+it("counts a page that was read whole as that page's own", () => {
+  const read = { ...evidence("e4", "firecrawl", '{"markdown":"It fell to 12."}'), page: "https://en.wikipedia.org/wiki/X" };
+  expect(sourceOf(read, "It fell to 12.")).toEqual({ origin: "wikipedia", page: "https://en.wikipedia.org/wiki/X" });
+  expect(sourceOf({ ...read, page: "javascript:alert(1)" }, "It fell to 12.")).toBeNull();
+});

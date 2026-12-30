@@ -60,8 +60,8 @@ export const failedInside = (data: unknown): string | null => {
 const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const ROUTES_EACH = 3;
-/** A POST counts as reading only where the service uses it to ask a question. */
-const ASKING = "(query|search|lookup)";
+/** A POST counts as reading only where the service uses it to ask a question or to read a page. */
+const ASKING = "(query|search|lookup|scrape)";
 
 /** The agent only reads, so a route that changes something is neither offered nor called. */
 export const isReading = (method: string, path: string): boolean =>
@@ -100,7 +100,7 @@ const discovery = (need: string, only: string | undefined): string => `async () 
 }`;
 
 export const discover = (need: string, only?: string, signal?: AbortSignal) =>
-  onceADay(`find4:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
+  onceADay(`find5:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
 export const inspectRoute = (routeId: string, signal?: AbortSignal) =>
   onceADay(`route:${routeId}`, () => request("GET", `/routes/${encodeURIComponent(routeId)}`, undefined, signal));
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { discover } from "../agent/lib/produck";
 import { calledIn, foundIn, isBare, manualOf, quirksIn } from "../agent/lib/read";
-import { shrink } from "../agent/lib/shrink";
+import { passages, shrink } from "../agent/lib/shrink";
 import { answer } from "../stand-in/produck";
 
 describe("reading Produck", () => {
@@ -25,6 +25,9 @@ describe("reading Produck", () => {
   it("believes the service's own status over the router's", () => {
     expect(calledIn({ ok: true, status: 200, data: { status: 422, body: { error: "Missing" } } })).toMatchObject({ ok: false, status: 422, body: { error: "Missing" } });
     expect(calledIn({ ok: true, status: 200, data: { status: 200, body: { a: 1 } } })).toMatchObject({ ok: true, body: { a: 1 } });
+  });
+  it("doesn't take a redirect for an answer", () => {
+    expect(calledIn({ ok: true, status: 200, data: { status: 301, body: "<title>Redirect</title>" } })).toMatchObject({ ok: false, status: 301 });
   });
   it("tells a missing account from a bad request", () => {
     expect(calledIn({ ok: false, status: 401, data: { error: "unauthenticated_access" } }).needsKey).toBe(true);
@@ -64,4 +67,14 @@ it("shrinks a huge reply until it fits, and says what it left out", () => {
   expect(small.length).toBeLessThanOrEqual(2_000);
   expect(small).toContain("more left out");
   expect(small).not.toContain("null");
+});
+
+it("keeps the part of a long page that the claim is about", () => {
+  const filler = Array.from({ length: 200 }, (_, n) => `<p>The wall in China was rebuilt in year ${n}.</p>`).join("");
+  const page = `<head><title>x</title></head>${filler}<p>It can&#39;t be seen from the Moon with the naked eye.</p>${filler}`;
+  const kept = passages(page, "The Great Wall of China is visible from the Moon", 1_000);
+  expect(kept.length).toBeLessThanOrEqual(1_000);
+  expect(kept).toContain("It can't be seen from the Moon with the naked eye.");
+  expect(kept).not.toContain("<");
+  expect(shrink({ data: { markdown: page } }, 1_800, "visible from the Moon")).toContain("It can't be seen from the Moon with the naked eye.");
 });

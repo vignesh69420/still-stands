@@ -11,6 +11,8 @@ export interface Evidence {
   readonly path: string;
   readonly at: string;
   readonly text: string;
+  /** The address the agent asked for, when it had one web page read. */
+  readonly page?: string;
 }
 
 export interface Reading {
@@ -56,7 +58,7 @@ export function isQuoted(quote: string, text: string): boolean {
   return false;
 }
 
-/** Services that pass on other people's pages. Each page they quote is its own source. */
+/** Services that search the web or read a page of it. Each page they quote is its own source. */
 const WEB_SEARCH = new Set(["exa", "tavily", "firecrawl", "parallel"]);
 
 /** Sites that belong to a service in the catalogue, so the same data can't count again through the web. */
@@ -86,11 +88,13 @@ interface Source {
 /** Where a quote really comes from, or null when a web search can't say which page holds it. */
 export function sourceOf(item: Evidence, quote: string): Source | null {
   if (!WEB_SEARCH.has(item.service)) return { origin: item.service === "open-meteo-geocoding" ? "open-meteo" : item.service, page: null };
-  const page = pagesIn(item.text).find((entry) => isQuoted(quote, entry.text));
-  if (!page) return null;
-  const host = new URL(page.url).hostname.replace(/^www\./, "");
-  return { origin: HOME.find(([site]) => site.test(host))?.[1] ?? host, page: page.url };
+  const url = item.page && isPage(item.page) ? item.page : pagesIn(item.text).find((entry) => isQuoted(quote, entry.text))?.url;
+  if (!url) return null;
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return { origin: HOME.find(([site]) => site.test(host))?.[1] ?? host, page: url };
 }
+
+const isPage = (url: string): boolean => URL.canParse(url) && /^https?:/.test(url);
 
 function pagesIn(text: string): { url: string; text: string }[] {
   const pages: { url: string; text: string }[] = [];
@@ -98,7 +102,7 @@ function pagesIn(text: string): { url: string; text: string }[] {
     if (Array.isArray(value)) value.forEach(walk);
     else if (typeof value === "object" && value !== null) {
       const url = (value as { url?: unknown }).url;
-      if (typeof url === "string" && URL.canParse(url) && /^https?:/.test(url)) pages.push({ url, text: JSON.stringify(value) });
+      if (typeof url === "string" && isPage(url)) pages.push({ url, text: JSON.stringify(value) });
       else Object.values(value).forEach(walk);
     }
   };
