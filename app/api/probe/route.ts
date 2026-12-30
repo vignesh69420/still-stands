@@ -63,21 +63,19 @@ export async function GET(request: Request): Promise<Response> {
     return data.providers ?? data.candidates ?? [];
   };
   const steps: Record<string, () => Promise<[string, unknown][]>> = {
-    needs: () =>
-      Promise.all(
-        NEEDS.map((need) => part(need, async () => (await read({ query: need })).map((entry) => `${entry["id"]} ${entry["auth_mode"]}`).join(", "))),
-      ),
-    inside: () =>
-      Promise.all(
-        INSIDE.map(([provider, query]) =>
-          part(provider, async () =>
-            (await read({ query, provider })).map((entry) => {
-              const needs = ((entry["card"] as Entry | undefined)?.["requiredParams"] as Entry[] | undefined) ?? [];
-              return `${entry["routeId"]} | ${entry["auth_status"]} | ${needs.map((need) => `${need["name"]}:${need["in"]}`).join(",")} | ${entry["verified2xxCount"]} | ${JSON.stringify(entry["learned_quirks"])}`;
-            }),
-          ),
-        ),
-      ),
+    tools: async () => [
+      await part("tools", async () => {
+        const response = await fetch(BASE.replace("/api/v1", "/mcp"), {
+          method: "POST",
+          headers: { authorization: `Bearer ${process.env.PRODUCK_API_KEY}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        return (await response.text()).slice(0, 9_000);
+      }),
+      await part("globals", () => ask("POST", "/search/code", { code: "async () => Object.getOwnPropertyNames(globalThis).filter((n) => !/^[A-Z]/.test(n))" })),
+      await part("closed", () => ask("POST", "/call", { route_id: "defillama:get:/prices/current/{coins}", path_params: { coins: "coingecko:bitcoin" } })),
+    ],
   };
   const run = steps[step];
   if (!run) return Response.json({ steps: Object.keys(steps) }, { status: 404 });
