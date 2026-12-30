@@ -30,8 +30,8 @@ export function Switchboard({
                   <span className={cn("flex min-w-0 items-center gap-2 text-sm", !on && "text-muted-foreground line-through")}>
                     <span className="truncate">{entry.name}</span>
                     {holding.has(entry.id) && (
-                      <span className="size-1.5 shrink-0 rounded-full bg-stands" title="Holding the claim up">
-                        <span className="sr-only">, holding the claim up</span>
+                      <span className="size-1.5 shrink-0 rounded-full bg-stands" title="In use now">
+                        <span className="sr-only">, in use now</span>
                       </span>
                     )}
                   </span>

@@ -125,9 +125,18 @@ const headline = (quote: string): string => /^"?[\w.]+"\s*:\s*"?([^"{}[\]]+)"?$/
 
 /** Before a reply is weighed, a web search shows the pages it found and anything else shows its first lines. */
 function glimpse(text: string): string {
-  const titles = [...text.matchAll(/"title":"((?:[^"\\]|\\.){4,})"/g)].map((match) => match[1]);
-  return titles.length > 1 ? titles.slice(0, 3).join(" / ") : text.slice(0, 220);
+  const titles = [...text.matchAll(/"title":"((?:[^"\\]|\\.){4,})"/g)].map((match) => plain(match[1] ?? ""));
+  if (titles.length > 1) return titles.slice(0, 3).join(" / ");
+  const prose = /"(?:extract|summary|description|snippet)":"((?:[^"\\]|\\.){40,})"/.exec(text)?.[1];
+  return prose ? plain(prose).slice(0, 220) : text.slice(0, 220);
 }
+
+/** Text from inside a JSON string, as a person would read it. */
+const plain = (text: string): string =>
+  text
+    .replace(/\\(?:n|t|r)/g, " ")
+    .replace(/\\(["\\/])/g, "$1")
+    .replace(/<[^>]+>/g, "");
 
 /** A figure is the headline of its pillar. A sentence reads better small. */
 const sizeFor = (quote: string): string =>
