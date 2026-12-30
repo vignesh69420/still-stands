@@ -3,10 +3,9 @@ import { z } from "zod";
 import type { CallOutput } from "../../lib/case";
 import { serviceName } from "../../lib/catalogue";
 import { addEvidence, dossier, offIn, spend } from "../lib/dossier";
-import { callRoute } from "../lib/produck";
+import { callRoute, isReading } from "../lib/produck";
 import { calledIn, isBare } from "../lib/read";
 import { shrink } from "../lib/shrink";
-import { isReading } from "./find_service";
 
 const values = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]));
 const EMPTY = "The reply was empty. The name or id may be wrong, so this proves nothing yet.";

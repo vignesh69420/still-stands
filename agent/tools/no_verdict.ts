@@ -7,7 +7,7 @@ export default defineTool({
   description:
     "Finish without a verdict, when no two independent services can settle the claim, or when it isn't a checkable claim (an opinion, a prediction, a private person). Say why in one sentence.",
   inputSchema: z.object({
-    reason: z.string().min(10).max(220),
+    reason: z.string().min(10).max(320).describe("One short, whole sentence, about 25 words."),
     checkable: z.boolean().describe("False when no service could ever settle it."),
   }),
   execute({ reason, checkable }): NoVerdictOutput {

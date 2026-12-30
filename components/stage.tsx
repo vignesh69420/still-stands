@@ -41,7 +41,7 @@ export function Stage({ view, onKnockOut }: { view: CaseView; onKnockOut?: (serv
       <ol className={cn("grid gap-3 px-3 sm:gap-6 sm:px-10", view.places.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2")}>
         {view.places.map((pillar, index) => (
           <li key={pillar ? pillar.service : `empty-${index}`} className="min-w-0">
-            {pillar ? <Column pillar={pillar} side={index === 0 ? "left" : "right"} onKnockOut={onKnockOut} /> : <Gap waiting={view.standing === "checking"} />}
+            {pillar ? <Column pillar={pillar} side={index === 0 ? "left" : "right"} waiting={view.standing === "checking"} onKnockOut={onKnockOut} /> : <Gap waiting={view.standing === "checking"} />}
           </li>
         ))}
       </ol>
@@ -58,7 +58,15 @@ function leanOf(view: CaseView): "left" | "right" | "down" | undefined {
   return undefined;
 }
 
-function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "right"; onKnockOut: ((service: string) => void) | undefined }) {
+interface ColumnProps {
+  pillar: Pillar;
+  side: "left" | "right";
+  /** True while the agent is still at work, so a reply can still be weighed. */
+  waiting: boolean;
+  onKnockOut: ((service: string) => void) | undefined;
+}
+
+function Column({ pillar, side, waiting, onKnockOut }: ColumnProps) {
   const name = serviceName(pillar.service);
   const out = pillar.state === "out";
   return (
@@ -103,7 +111,7 @@ function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "
             </>
           ) : (
             <>
-              <CircleDashed className="size-3.5" aria-hidden="true" /> Replied, not weighed yet
+              <CircleDashed className="size-3.5" aria-hidden="true" /> {waiting ? "Replied, not weighed yet" : "Didn't settle it"}
             </>
           )}
         </p>

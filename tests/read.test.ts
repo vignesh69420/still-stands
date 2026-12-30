@@ -36,7 +36,7 @@ describe("reading Produck", () => {
   });
 });
 
-it("ranks services in one request and keeps only the routes that are open", async () => {
+it("ranks services in one request and keeps only open routes that read", async () => {
   process.env.PRODUCK_API_KEY = "stand-in";
   const real = globalThis.fetch;
   globalThis.fetch = (async (_url: string, init: RequestInit) => {
@@ -51,6 +51,8 @@ it("ranks services in one request and keeps only the routes that are open", asyn
       ["defillama", 0],
     ]);
     expect(found[0]?.routes[0]?.params).toEqual(["vs_currencies* (query, string)"]);
+    const web = foundIn((await discover("search the web for a page")).data);
+    expect(web.find((entry) => entry.id === "firecrawl")?.routes.map((route) => route.path)).toEqual(["/search"]);
   } finally {
     globalThis.fetch = real;
   }

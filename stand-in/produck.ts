@@ -55,6 +55,16 @@ const ROUTES: readonly Route[] = [
       ],
     }),
   },
+  { provider: "firecrawl", routeId: "firecrawl:post:/crawl", path: "/crawl", summary: "Crawl a site", auth: "instant", topics: /web|page/i, reply: () => ({}) },
+  {
+    provider: "firecrawl",
+    routeId: "firecrawl:post:/search",
+    path: "/search",
+    summary: "Search",
+    auth: "instant",
+    topics: /web|page/i,
+    reply: () => ({ data: [{ title: "Stand-in report", url: "https://example.net/report", description: "Stand-in text: one bitcoin changed hands above 100,000 dollars this morning." }] }),
+  },
   {
     provider: "wikipedia",
     routeId: "wikipedia:get:/page/summary/{title}",

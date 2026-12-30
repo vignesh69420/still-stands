@@ -60,19 +60,25 @@ export const failedInside = (data: unknown): string | null => {
 const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const ROUTES_EACH = 3;
+/** A POST counts as reading only where the service uses it to ask a question. */
+const ASKING = "(query|search|lookup)";
+
+/** The agent only reads, so a route that changes something is neither offered nor called. */
+export const isReading = (method: string, path: string): boolean =>
+  method === "GET" || method === "HEAD" || (method === "POST" && new RegExp(ASKING, "i").test(path));
 
 /**
  * Discovery in one request, through Produck's own `search` tool: rank services for a need, then keep
- * only the routes this key can really call, with their parameters. Where a service has open routes but
- * none came up for the need, it is asked once more in plainer words. A service with none stays in the
- * list, so the page can show that it was passed over.
+ * only the reading routes this key can really call, with their parameters. Where fewer than two of a
+ * service's routes came up for the need, it is asked again in plainer words. A service with none stays
+ * in the list, so the page can show that it was passed over.
  */
 const discovery = (need: string, only: string | undefined): string => `async () => {
   const need = ${JSON.stringify(need)};
   const only = ${JSON.stringify(only ?? null)};
   const ranked = only ? [{ id: only }] : (await produck.search(need, { limit: 5 })).providers;
   const reach = Object.fromEntries(services.map((s) => [s.id, (s.route_auth_counts.public || 0) + (s.route_auth_counts.instant || 0)]));
-  const openIn = async (id, words) => (await produck.search(words, { provider: id, limit: 25 })).candidates.filter((c) => c.auth_status !== "connect_required");
+  const openIn = async (id, words) => (await produck.search(words, { provider: id, limit: 25 })).candidates.filter((c) => c.auth_status !== "connect_required" && (c.method === "GET" || (c.method === "POST" && /${ASKING}/i.test(c.path))));
   const fields = (schema, card) => {
     const sent = schema?.requestBody?.content?.["application/json"]?.schema;
     const whole = sent?.$ref ? schema.references?.[sent.$ref] : sent;
@@ -83,7 +89,7 @@ const discovery = (need: string, only: string | undefined): string => `async () 
   return Promise.all(ranked.map(async ({ id }) => {
     if (!reach[id]) return { id, open: 0, routes: [] };
     let open = await openIn(id, need);
-    if (open.length === 0) open = (await Promise.all(["get latest price or quote", "search"].map((words) => openIn(id, words)))).flat();
+    if (open.length < 2) open = [...open, ...(await Promise.all(["search", "get latest price or quote"].map((words) => openIn(id, words)))).flat()];
     const picked = [...new Map(open.map((c) => [c.routeId, c])).values()].slice(0, ${ROUTES_EACH});
     return { id, open: reach[id], routes: await Promise.all(picked.map(async (c) => {
       const { schema } = await produck.getRoute(c.routeId);
@@ -94,7 +100,7 @@ const discovery = (need: string, only: string | undefined): string => `async () 
 }`;
 
 export const discover = (need: string, only?: string, signal?: AbortSignal) =>
-  onceADay(`find3:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
+  onceADay(`find4:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
 export const inspectRoute = (routeId: string, signal?: AbortSignal) =>
   onceADay(`route:${routeId}`, () => request("GET", `/routes/${encodeURIComponent(routeId)}`, undefined, signal));
 

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { FindOutput, FoundService } from "../../lib/case";
 import { serviceName } from "../../lib/catalogue";
 import { dossier, offIn, spend } from "../lib/dossier";
-import { discover, failedInside } from "../lib/produck";
+import { discover, failedInside, isReading } from "../lib/produck";
 import { foundIn } from "../lib/read";
 
 export default defineTool({
@@ -59,7 +59,3 @@ export default defineTool({
     };
   },
 });
-
-/** The agent only reads. A POST is let through where the service uses it to ask a question. */
-export const isReading = (method: string, path: string): boolean =>
-  method === "GET" || method === "HEAD" || (method === "POST" && /(query|search|lookup)/i.test(path));
