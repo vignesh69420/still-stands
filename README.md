@@ -10,7 +10,7 @@ The theme was *give your agents the best services for any task*. The best servic
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#fff", "primaryTextColor": "#000", "primaryBorderColor": "#808080", "lineColor": "#808080", "edgeLabelBackground": "#fff", "textColor": "#000"}}}%%
-flowchart LR
+flowchart TD
   claim["A claim"] --> finder["Produck: search<br/>who could know this?"]
   finder --> route["Produck: call<br/>two services, live"]
   route --> judge{"Code checks<br/>every quote"}
