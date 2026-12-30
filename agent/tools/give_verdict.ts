@@ -13,7 +13,7 @@ export default defineTool({
       .array(
         z.object({
           evidence_id: z.string(),
-          quote: z.string().min(2).max(240).describe("Copied exactly from the evidence. A number is enough when the number settles it."),
+          quote: z.string().min(2).max(240).describe("Copied exactly from the evidence. When a number settles it, quote only the number, without its field name."),
           says: z.string().min(3).max(110).describe("What the quote means, in plain words."),
           reads: z.enum(["for", "against"]).describe("Whether this source, alone, supports the claim or contradicts it."),
         }),

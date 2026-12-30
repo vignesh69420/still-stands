@@ -46,7 +46,12 @@ export default defineTool({
   },
   toModelOutput(output) {
     if (output.ok) return { type: "text", value: `evidence_id: ${output.evidenceId}\nfrom: ${output.service}\n${output.text}` };
-    const hint = output.problem === "refused" || output.problem === "empty" ? "\nRead the route, fix the arguments and call once more, or use another service." : "\nUse another service.";
+    const hint =
+      output.problem === "refused" || output.problem === "empty"
+        ? "\nRead the route, fix the arguments and call once more, or use another service."
+        : output.problem === "failed"
+          ? "\nIt may have choked on an optional field. Call once more with only the fields you need, or use another service."
+          : "\nUse another service.";
     return { type: "error-text", value: `${output.status || "no answer"}: ${output.text}${output.problem === "off" ? "" : hint}` };
   },
 });

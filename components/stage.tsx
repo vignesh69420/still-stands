@@ -71,7 +71,7 @@ function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "
         <div className="mt-3 flex-1">
           {pillar.quote ? (
             <>
-              <p className={cn("font-mono break-words tabular-nums", sizeFor(pillar.quote))}>{pillar.quote}</p>
+              <p className={cn("font-mono break-words tabular-nums", sizeFor(headline(pillar.quote)))}>{headline(pillar.quote)}</p>
               <p className="mt-2 text-sm leading-5 text-pretty text-muted-foreground">{pillar.says}</p>
               {pillar.page && (
                 <a
@@ -119,6 +119,9 @@ function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "
     </div>
   );
 }
+
+/** `price":"341.5` is a fair quote and a poor headline. The value alone reads better, and "See reply" marks the whole of it. */
+const headline = (quote: string): string => /^"?[\w.]+"\s*:\s*"?([^"{}[\]]+)"?$/.exec(quote)?.[1]?.trim() ?? quote;
 
 /** Before a reply is weighed, a web search shows the pages it found and anything else shows its first lines. */
 function glimpse(text: string): string {
