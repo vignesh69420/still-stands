@@ -62,34 +62,16 @@ export async function GET(request: Request): Promise<Response> {
     const data = JSON.parse(reply.text) as { providers?: Entry[]; candidates?: Entry[] };
     return data.providers ?? data.candidates ?? [];
   };
+  const call = (name: string, body: unknown) => part(name, () => ask("POST", "/call", body, 2_600));
   const steps: Record<string, () => Promise<[string, unknown][]>> = {
-    instant: async () => [
-      await part("instant", () =>
-        ask(
-          "POST",
-          "/search/code",
-          {
-            code: `async () => {
-  const picks = { exa: "web search", tavily: "web search", firecrawl: "web search scrape a page", parallel: "web search", "twelve-data": "latest price", finnhub: "stock quote price", supadata: "transcript or web page", graphhopper: "geocoding distance between places", github: "advisories repository user issues", "hugging-face": "models downloads", openrouter: "models list", coingecko: "coins search market", defillama: "tvl of a protocol", nws: "forecast for a point", openalex: "autocomplete authors" };
-  const out = {};
-  await Promise.all(Object.entries(picks).map(async ([id, q]) => {
-    const seen = {};
-    for (const query of [q, "get", "quote", "search query"]) {
-      const r = await produck.search(query, { provider: id, limit: 25 });
-      for (const c of r.candidates || []) if (c.auth_status !== "connect_required") seen[c.routeId] = [c.auth_status, c.summary, (c.card?.requiredParams || []).map((p) => p.name + ":" + p.in + ":" + p.type).join(",")];
-    }
-    out[id] = seen;
-  }));
-  const { schema, ...exa } = await produck.getRoute("exa:post:/search");
-  out.exaRoute = exa;
-  out.exaBody = JSON.stringify(schema).slice(0, 2500);
-  return out;
-}`,
-          },
-          40_000,
-        ),
-      ),
-    ],
+    calls: () =>
+      Promise.all([
+        call("exa", { route_id: "exa:post:/search", body: { query: "bitcoin price today", numResults: 2, contents: { highlights: true } } }),
+        call("tavily", { route_id: "tavily:post:/search", body: { query: "bitcoin price today", max_results: 2 } }),
+        call("twelve", { route_id: "twelve-data:get:/price", query: { symbol: "BTC/USD" } }),
+        call("finnhub", { route_id: "finnhub:get:/quote", query: { symbol: "AAPL" } }),
+        call("osv", { route_id: "osv:post:/v1/query", body: { package: { name: "log4j-core", ecosystem: "Maven" }, version: "2.14.1" } }),
+      ]),
   };
   const run = steps[step];
   if (!run) return Response.json({ steps: Object.keys(steps) }, { status: 404 });
