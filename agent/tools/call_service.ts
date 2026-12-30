@@ -32,7 +32,7 @@ export default defineTool({
     }
 
     spend(1);
-    const args = { ...(path_params && { path_params }), ...(query && { query_params: query }), ...(body && { body }) };
+    const args = { ...(path_params && { path_params }), ...(query && { query }), ...(body && { body }) };
     const answer = await callRoute(route_id, args, ctx.abortSignal);
     const called = calledIn(answer);
     const text = shrink(called.body, called.ok ? undefined : 900);

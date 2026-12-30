@@ -7,6 +7,33 @@ import { recall, remember } from "@/lib/tally";
 const BASE = "https://agentic.tryproduck.com/api/v1";
 export const maxDuration = 60;
 
+const NEEDS = [
+  "current weather in a city",
+  "exchange rate between two currencies",
+  "legal record of a company",
+  "research papers on a topic",
+  "known vulnerabilities of a software package",
+  "recent news stories",
+  "encyclopedia article on a subject",
+  "facts about a code repository",
+  "web search results",
+  "latitude and longitude of a place",
+  "current stock price",
+  "download counts of an AI model",
+];
+const INSIDE = [
+  ["defillama", "current price of a coin"],
+  ["frankfurter", "latest exchange rate"],
+  ["gleif", "legal entity by name"],
+  ["hackernews", "search stories"],
+  ["nws", "latest observation at a station"],
+  ["openalex", "search works"],
+  ["open-meteo", "current temperature"],
+  ["open-meteo-geocoding", "find a place"],
+  ["osv", "vulnerabilities of a package"],
+  ["wikipedia", "summary of an article"],
+] as const;
+
 async function ask(method: string, path: string, body?: unknown, max = 3_000): Promise<unknown> {
   const response = await fetch(`${BASE}${path}`, {
     method,
@@ -29,19 +56,28 @@ const part = async (name: string, run: () => Promise<unknown>): Promise<[string,
 
 export async function GET(request: Request): Promise<Response> {
   const step = new URL(request.url).searchParams.get("step") ?? "";
-  const price = { route_id: "coingecko:get:/simple/price" };
+  type Entry = Record<string, unknown>;
+  const read = async (body: Entry): Promise<Entry[]> => {
+    const reply = (await ask("POST", "/search", body, 200_000)) as { text: string };
+    const data = JSON.parse(reply.text) as { providers?: Entry[]; candidates?: Entry[] };
+    return data.providers ?? data.candidates ?? [];
+  };
   const steps: Record<string, () => Promise<[string, unknown][]>> = {
-    modes: async () => {
-      const services = await ask("GET", "/services", undefined, 60_000);
-      const list = JSON.parse((services as { text: string }).text) as { services?: Record<string, unknown>[] };
-      return [["modes", (list.services ?? []).map((entry) => `${entry["id"]} ${entry["auth_mode"]} ${entry["route_count"]}`)], ["keys", Object.keys(list)]];
-    },
-    route: async () => [await part("route", () => ask("GET", `/routes/${encodeURIComponent(price.route_id)}`))],
-    call: async () => [
-      await part("query_params", () => ask("POST", "/call", { ...price, query_params: { ids: "bitcoin", vs_currencies: "usd" } })),
-      await part("query", () => ask("POST", "/call", { ...price, query: { ids: "bitcoin", vs_currencies: "usd" } })),
-      await part("none", () => ask("POST", "/call", { route_id: "github:get:/repos/{owner}/{repo}" })),
-    ],
+    needs: () =>
+      Promise.all(
+        NEEDS.map((need) => part(need, async () => (await read({ query: need })).map((entry) => `${entry["id"]} ${entry["auth_mode"]}`).join(", "))),
+      ),
+    inside: () =>
+      Promise.all(
+        INSIDE.map(([provider, query]) =>
+          part(provider, async () =>
+            (await read({ query, provider })).map((entry) => {
+              const needs = ((entry["card"] as Entry | undefined)?.["requiredParams"] as Entry[] | undefined) ?? [];
+              return `${entry["routeId"]} | ${entry["auth_status"]} | ${needs.map((need) => `${need["name"]}:${need["in"]}`).join(",")} | ${entry["verified2xxCount"]} | ${JSON.stringify(entry["learned_quirks"])}`;
+            }),
+          ),
+        ),
+      ),
   };
   const run = steps[step];
   if (!run) return Response.json({ steps: Object.keys(steps) }, { status: 404 });

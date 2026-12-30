@@ -62,7 +62,7 @@ export const inspectRoute = (routeId: string, signal?: AbortSignal) =>
 
 export interface CallArguments {
   readonly path_params?: Record<string, unknown>;
-  readonly query_params?: Record<string, unknown>;
+  readonly query?: Record<string, unknown>;
   readonly body?: unknown;
 }
 export const callRoute = (routeId: string, args: CallArguments, signal?: AbortSignal) =>
