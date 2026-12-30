@@ -50,7 +50,7 @@ it("ranks services in one request and keeps only the routes that are open", asyn
       ["twelve-data", 1],
       ["defillama", 0],
     ]);
-    expect(found[0]?.routes[0]?.params).toEqual(["vs_currencies* (query)"]);
+    expect(found[0]?.routes[0]?.params).toEqual(["vs_currencies* (query, string)"]);
   } finally {
     globalThis.fetch = real;
   }

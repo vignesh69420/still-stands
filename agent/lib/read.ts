@@ -9,7 +9,7 @@ export interface RouteCard {
   readonly method: string;
   readonly path: string;
   readonly about: string;
-  /** "vs_currencies* (query)": the star marks a required one. */
+  /** "vs_currencies* (query, string)": the star marks a required one. */
   readonly params: readonly string[];
   /** How many good replies Produck has on record for this route, from every caller. */
   readonly proven: number;

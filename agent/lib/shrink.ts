@@ -1,5 +1,5 @@
 /**
- * Cuts a reply down until a model can read it cheaply. Evidence stores the result of this,
+ * Cuts a reply down until a model can read it cheaply: empty fields and linked-data labels go first. Evidence stores the result of this,
  * so a quote is only ever checked against text the model was really shown.
  */
 export const EVIDENCE_CHARS = 5_000;
@@ -31,7 +31,7 @@ function cut(value: unknown, list: number, string: number): unknown {
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([, inner]) => inner !== null && inner !== "" && !(Array.isArray(inner) && inner.length === 0))
+        .filter(([name, inner]) => !name.startsWith("@") && inner !== null && inner !== "" && !(Array.isArray(inner) && inner.length === 0))
         .map(([name, inner]) => [name, cut(inner, list, string)]),
     );
   }

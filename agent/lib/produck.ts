@@ -87,14 +87,14 @@ const discovery = (need: string, only: string | undefined): string => `async () 
     const picked = [...new Map(open.map((c) => [c.routeId, c])).values()].slice(0, ${ROUTES_EACH});
     return { id, open: reach[id], routes: await Promise.all(picked.map(async (c) => {
       const { schema } = await produck.getRoute(c.routeId);
-      const params = (schema?.parameters || []).map((p) => p.name + (p.required ? "*" : "") + " (" + p.in + ")");
+      const params = (schema?.parameters || []).map((p) => p.name + (p.required ? "*" : "") + " (" + p.in + (typeof p.schema?.type === "string" ? ", " + p.schema.type : "") + ")");
       return { routeId: c.routeId, method: c.method, path: c.path, about: c.summary || c.card?.description || "", params: [...params, ...fields(schema, c.card)].slice(0, 24), proven: c.verified2xxCount || 0 };
     })) };
   }));
 }`;
 
 export const discover = (need: string, only?: string, signal?: AbortSignal) =>
-  onceADay(`find2:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
+  onceADay(`find3:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
 export const inspectRoute = (routeId: string, signal?: AbortSignal) =>
   onceADay(`route:${routeId}`, () => request("GET", `/routes/${encodeURIComponent(routeId)}`, undefined, signal));
 
