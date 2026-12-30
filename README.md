@@ -9,17 +9,14 @@ The theme was *give your agents the best services for any task*. The best servic
 ## What happens
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#fff", "primaryTextColor": "#000", "primaryBorderColor": "#000", "lineColor": "#000"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#fff", "primaryTextColor": "#000", "primaryBorderColor": "#808080", "lineColor": "#808080", "edgeLabelBackground": "#fff", "textColor": "#000"}}}%%
 flowchart LR
-  claim[A claim] --> agent[eve agent]
-  agent -->|what do I need to know?| search[Produck: search]
-  search -->|ranked services and routes| agent
-  agent -->|the route it picked| call[Produck: call]
-  call -->|the live reply| agent
-  agent -->|readings and quotes| judge{Code checks them}
-  judge -->|refused, with a reason| agent
-  judge -->|two sources, every quote found| verdict[Stands, falls, or sources disagree]
-  verdict -->|you knock a source out| agent
+  claim["A claim"] --> finder["Produck: search<br/>who could know this?"]
+  finder --> route["Produck: call<br/>two services, live"]
+  route --> judge{"Code checks<br/>every quote"}
+  judge -->|"two sources hold"| verdict["Stands, falls, or<br/>sources disagree"]
+  judge -->|"refused, with a reason"| finder
+  verdict -->|"you knock a source out"| finder
 ```
 
 - **It starts with no services.** The instructions name none. For every claim the agent says what it needs to know, and Produck ranks the services that could answer.
