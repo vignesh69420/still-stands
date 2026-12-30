@@ -12,8 +12,9 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "bench": "vitest run tests/bench.test.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint --deny-warnings agent app components lib tests",
+    "lint": "oxlint --deny-warnings agent app bench components lib tests",
     "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {

@@ -1,6 +1,7 @@
 import type { EveMessage } from "eve/react";
 import type { CallOutput, FindOutput, NoVerdictOutput, RouteOutput, Verdict, VerdictOutput } from "./case";
 import { serviceName } from "./catalogue";
+import { switchMovesIn } from "./switches";
 
 /** Turns what the agent did into what the page draws. Pure, so a recording is drawn exactly like a live check. */
 
@@ -44,6 +45,15 @@ export interface Pillar {
 
 export type Standing = Verdict | "idle" | "checking" | "collapsed" | "stopped";
 
+export interface CaseMetrics {
+  readonly searches: number;
+  readonly servicesRanked: number;
+  readonly liveCalls: number;
+  readonly upstreamErrors: number;
+  readonly quirksRead: number;
+  readonly verdictsRefused: number;
+}
+
 export interface CaseView {
   readonly claim: string | null;
   readonly steps: readonly Step[];
@@ -56,6 +66,7 @@ export interface CaseView {
   /** Sources knocked out from under a verdict, after which the agent reached another one. */
   readonly survived: number;
   readonly calls: number;
+  readonly metrics: CaseMetrics;
 }
 
 type ToolPart = Extract<EveMessage["parts"][number], { type: "tool" }>;
@@ -107,9 +118,14 @@ export function courseOf(messages: readonly EveMessage[]): Course {
   for (const message of messages) {
     if (message.role === "user") {
       const text = textOf(message).trim();
-      const move = /^\[(out|back):([a-z0-9-]+)\]/.exec(text);
-      if (move?.[2]) steps.push({ id: message.id, kind: "switch", service: move[2], off: move[1] === "out" });
-      else claim ??= text;
+      const moves = switchMovesIn(text);
+      if (moves.length > 0 && /^\[(out|back):/.test(text)) {
+        moves.forEach((move, index) => {
+          steps.push({ id: moves.length === 1 ? message.id : `${message.id}:${index}`, kind: "switch", service: move.service, off: move.off });
+        });
+      } else {
+        claim ??= text;
+      }
       continue;
     }
     for (const part of message.parts) {
@@ -123,11 +139,17 @@ export function courseOf(messages: readonly EveMessage[]): Course {
 export function viewOf({ claim, steps }: Course, working: boolean): CaseView {
   const off = new Set<string>();
   const replies = new Map<string, CallOutput>();
+  const rankedIds = new Set<string>();
   let places: (Pillar | null)[] = [null, null];
   let verdict: VerdictOutput | null = null;
   let none: NoVerdictOutput | null = null;
   let hits = 0;
   let survived = 0;
+  let searches = 0;
+  let liveCalls = 0;
+  let upstreamErrors = 0;
+  let quirksRead = 0;
+  let verdictsRefused = 0;
 
   for (const step of steps) {
     if (step.kind === "switch") {
@@ -139,15 +161,29 @@ export function viewOf({ claim, steps }: Course, working: boolean): CaseView {
         if (pillar?.service !== step.service) return pillar;
         return { ...pillar, state: step.off ? "out" : pillar.quote ? "holding" : "reading" };
       });
-    } else if (step.kind === "call" && step.output?.ok) {
-      if (step.output.evidenceId) replies.set(step.output.evidenceId, step.output);
-      places = settle(places, step.output);
-    } else if (step.kind === "verdict" && step.output) {
-      verdict = step.output;
-      none = null;
-      survived += hits;
-      hits = 0;
-      places = rest(places, step.output, replies);
+    } else if (step.kind === "find" && step.output) {
+      searches += 1;
+      for (const found of step.output.services) rankedIds.add(found.id);
+    } else if (step.kind === "route" && step.output) {
+      quirksRead += step.output.quirks.length;
+    } else if (step.kind === "call" && step.output) {
+      if (step.output.problem !== "off") liveCalls += 1;
+      if (step.output.ok) {
+        if (step.output.evidenceId) replies.set(step.output.evidenceId, step.output);
+        places = settle(places, step.output);
+      } else if (step.output.problem !== "off") {
+        upstreamErrors += 1;
+      }
+    } else if (step.kind === "verdict") {
+      if (step.state === "failed") {
+        verdictsRefused += 1;
+      } else if (step.output) {
+        verdict = step.output;
+        none = null;
+        survived += hits;
+        hits = 0;
+        places = rest(places, step.output, replies);
+      }
     } else if (step.kind === "none" && step.output) {
       none = step.output;
     }
@@ -173,7 +209,15 @@ export function viewOf({ claim, steps }: Course, working: boolean): CaseView {
     finding: none ? none.reason : settled && verdict ? verdict.finding : null,
     doing: working ? doing(steps) : null,
     survived,
-    calls: steps.filter((step) => step.kind === "call" && step.output && step.output.problem !== "off").length,
+    calls: liveCalls,
+    metrics: {
+      searches,
+      servicesRanked: rankedIds.size,
+      liveCalls,
+      upstreamErrors,
+      quirksRead,
+      verdictsRefused,
+    },
   };
 }
 

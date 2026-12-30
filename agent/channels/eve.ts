@@ -20,7 +20,7 @@ export default eveChannel({
     if (auth?.authenticator !== "pass") return { auth };
     const text = typeof message === "string" ? message : message.map((part) => (part.type === "text" ? part.text : "")).join("");
     if (ctx.eve.sessionId) {
-      if (!isSwitchMessage(text) || text.length > 160) throw new ForbiddenError({ message: "Start a new check for another claim." });
+      if (!isSwitchMessage(text) || text.length > 600) throw new ForbiddenError({ message: "Start a new check for another claim." });
     } else {
       if (isSwitchMessage(text) || text.trim().length < 4 || text.length > MAX_CLAIM) {
         throw new ForbiddenError({ message: `A claim is 4 to ${MAX_CLAIM} characters.` });

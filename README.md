@@ -21,8 +21,9 @@ flowchart TD
 
 - **It starts with no services.** The instructions name none. For every claim the agent says what it needs to know, and Produck ranks the services that could answer.
 - **Every fact comes through Produck.** The agent has no web search and no browser. A refused call comes back with the reason, the agent reads the route and the quirks Produck learned, fixes the call and tries again.
-- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to search again. You can do it in the middle of a check.
+- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to search again. You can knock out a single pillar, kill all four web search engines (`No web search`), or drop every active pillar at once (`Knock out active`).
 - **It admits defeat.** When fewer than two sources are left, the claim falls to "Can't tell", with what was missing.
+- **Portable proof receipts.** Every settled check shows live Produck telemetry (knock-outs survived, upstream errors auto-recovered, Produck searches, live calls, learned quirks read, weak verdicts refused by code) and exports as Markdown (`Copy proof`) or structured JSON (`Export JSON`).
 
 ## What the model can't do
 
@@ -30,8 +31,17 @@ The model reads. Code decides (`agent/lib/judge.ts`):
 
 - The model says whether each source reads for or against the claim. The verdict is worked out from those readings.
 - Every quote must be in the reply it came from, as whole words and whole numbers, or the verdict is refused.
-- Two services that pass on the same data count once. A web search counts as the page it quotes, so CoinGecko plus a web search that found coingecko.com is one source.
+- Two services that pass on the same data count once. A web search counts as the page it quotes (checking `url`, `link`, and `source_url`), so CoinGecko plus a web search that found `coingecko.com` is one source, and a search engine's own wrapper domain (`exa.ai`, `tavily.com`) is refused.
 - A route the agent never found through a search can't be called, and neither can one that changes something.
+
+### Adversarial verifier benchmark
+
+`pnpm bench` runs 25 adversarial cases (`bench/adversarial.ts`, full breakdown in [`bench/results.md`](bench/results.md)) covering fabricated numbers, split decimals (`93512` inside `93512.5`), double-counted origins, knocked-out source bypasses, search-engine self-citations, and `javascript:` URL injection:
+
+| Verifier | Correct | Accuracy | Dangerous accepts |
+| --- | --- | --- | --- |
+| Trust the model's verdict (no code verifier) | 5/25 | 20% | 20 |
+| Deterministic verifier (Still Stands, `agent/lib/judge.ts`) | 25/25 | 100% | 0 |
 
 ## How it uses Produck
 
@@ -45,7 +55,7 @@ Search results are kept for a day and marked "saved today" on the page. Calls ar
 
 ## Built with
 
-[eve](https://github.com/vercel/eve) runs the agent: durable sessions, steering in the middle of a turn, and saved evidence. The page is [Next.js](https://nextjs.org) with [shadcn/ui](https://ui.shadcn.com) and pieces of Vercel's [Open Agents](https://github.com/vercel-labs/open-agents) (MIT, see `THIRD_PARTY.md`), set in Geist. The model is DeepSeek V4.1 Flash through Vercel AI Gateway. The code was written with Claude Code.
+[eve](https://github.com/vercel/eve) runs the agent: durable sessions, steering in the middle of a turn, and saved evidence. The page is [Next.js](https://nextjs.org) with [shadcn/ui](https://ui.shadcn.com) and pieces of Vercel's [Open Agents](https://github.com/vercel-labs/open-agents) (MIT, see `THIRD_PARTY.md`), set in Geist. The model is DeepSeek V4.1 Flash through Vercel AI Gateway.
 
 ## Run it
 
@@ -64,11 +74,11 @@ node stand-in/produck.ts
 REHEARSAL=1 PRODUCK_BASE_URL=http://127.0.0.1:4010/api/v1 PRODUCK_API_KEY=stand-in pnpm dev
 ```
 
-`pnpm check` runs the types, the linter and the tests.
+`pnpm check` runs the types, the linter and all tests (including the 25-case adversarial verifier benchmark).
 
 ## Limits
 
-- The public page allows 20 live checks a day for everyone together, and 5 for one visitor. Change them with `CHECKS_PER_DAY` and `CHECKS_PER_VISITOR`. Recorded runs stay on the page when they are used up, and say when they were recorded.
+- The public page allows 60 live checks a day for everyone together, and 10 for one visitor. Change them with `CHECKS_PER_DAY` and `CHECKS_PER_VISITOR`. Real recorded live runs stay on the home page for instant replay even when live checks are used up, and show when they were recorded.
 - One conversation holds one claim. The signed pass that opens it can't open a second one.
 - It checks public, current facts that these services know. It turns down opinions, predictions and claims about private people.
-- Two sources that agree can still both be wrong. "See reply" shows exactly what the agent read.
+- Two sources that agree can still both be wrong. "See reply" shows exactly what the agent read, and each pillar is badged as `API · <category>` or `Web page`.

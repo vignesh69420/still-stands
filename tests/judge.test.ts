@@ -71,3 +71,13 @@ it("counts a page that was read whole as that page's own", () => {
   expect(sourceOf(read, "It fell to 12.")).toEqual({ origin: "wikipedia", page: "https://en.wikipedia.org/wiki/X" });
   expect(sourceOf({ ...read, page: "javascript:alert(1)" }, "It fell to 12.")).toBeNull();
 });
+
+it("reads link/source_url fields and refuses a search engine quoting its own wrapper domain", () => {
+  const viaLink = evidence("e5", "parallel", JSON.stringify({ results: [{ link: "https://reuters.com/fx", snippet: "Dollar hit 93.5 INR" }] }));
+  expect(sourceOf(viaLink, "93.5 INR")).toEqual({ origin: "reuters.com", page: "https://reuters.com/fx" });
+  const selfHosted = evidence("e6", "exa", results(["https://exa.ai/answers/fx", "USDINR is currently at 93.67 today"]));
+  expect(rule([reading("e1", "93512.5"), reading("e6", "93.67 today")], [gecko, selfHosted], none)).toMatchObject({
+    ok: false,
+    why: expect.stringContaining("own domain"),
+  });
+});

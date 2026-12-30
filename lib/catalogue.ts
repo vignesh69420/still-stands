@@ -82,3 +82,7 @@ const byId = new Map(CATALOGUE.map((service) => [service.id, service]));
 export const service = (id: string): Service | undefined => byId.get(id);
 export const serviceName = (id: string): string => byId.get(id)?.name ?? id;
 export const OPEN_SERVICES: readonly Service[] = CATALOGUE.filter((entry) => entry.open > 0);
+/** Open web-search / page-reader services whose quotes belong to the underlying page, not the search engine itself. */
+export const WEB_SEARCH_IDS: readonly string[] = ["exa", "tavily", "firecrawl", "parallel"];
+const WEB_SEARCH_SET = new Set(WEB_SEARCH_IDS);
+export const isWebSearch = (id: string): boolean => WEB_SEARCH_SET.has(id);
