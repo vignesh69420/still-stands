@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { MAX_CLAIM } from "@/lib/limits";
 
 const EXAMPLES = [
-  "Bitcoin is worth more than $100,000 right now",
+  "One Apple share costs more than $300",
   "One US dollar buys more than 90 Indian rupees today",
+  "Bitcoin is worth more than $100,000 right now",
   "It is below freezing in Chicago right now",
   "The Great Wall of China is visible from the Moon",
 ];

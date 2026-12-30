@@ -85,7 +85,7 @@ function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "
               )}
             </>
           ) : (
-            <p className="line-clamp-5 font-mono text-xs leading-5 break-words text-muted-foreground">{pillar.text.slice(0, 220)}</p>
+            <p className="line-clamp-5 font-mono text-xs leading-5 break-words text-muted-foreground">{glimpse(pillar.text)}</p>
           )}
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -118,6 +118,12 @@ function Column({ pillar, side, onKnockOut }: { pillar: Pillar; side: "left" | "
       </div>
     </div>
   );
+}
+
+/** Before a reply is weighed, a web search shows the pages it found and anything else shows its first lines. */
+function glimpse(text: string): string {
+  const titles = [...text.matchAll(/"title":"((?:[^"\\]|\\.){4,})"/g)].map((match) => match[1]);
+  return titles.length > 1 ? titles.slice(0, 3).join(" / ") : text.slice(0, 220);
 }
 
 /** A figure is the headline of its pillar. A sentence reads better small. */

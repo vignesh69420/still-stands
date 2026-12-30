@@ -91,7 +91,10 @@ export function Checker() {
         }}
       />
       {kept && (
-        <textarea readOnly aria-label="Recording" className="mx-auto mb-10 block h-40 w-full max-w-6xl border p-3 font-mono text-xs" value={JSON.stringify(kept)} />
+        <details className="mx-auto mb-10 w-full max-w-6xl px-4 text-sm">
+          <summary>Recording</summary>
+          <textarea readOnly aria-label="Recording" className="mt-2 h-40 w-full border p-3 font-mono text-xs" value={JSON.stringify(kept)} />
+        </details>
       )}
     </>
   );

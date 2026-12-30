@@ -23,6 +23,7 @@ export function ToolRow({
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [seen, setSeen] = useState(false);
   const panel = useId();
   const expandable = Boolean(children);
   const Toggle = open ? Minus : Plus;
@@ -53,7 +54,10 @@ export function ToolRow({
         type="button"
         aria-expanded={open}
         aria-controls={panel}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setSeen(true);
+          setOpen(!open);
+        }}
         className={cn(shape, "outline-none transition-colors hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50")}
       >
         {row}
@@ -67,7 +71,7 @@ export function ToolRow({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="pt-1 pr-2 pb-2 pl-8">{children}</div>
+          {seen && <div className="pt-1 pr-2 pb-2 pl-8">{children}</div>}
         </div>
       </div>
     </div>

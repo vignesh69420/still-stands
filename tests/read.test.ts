@@ -7,9 +7,9 @@ import { answer } from "../stand-in/produck";
 describe("reading Produck", () => {
   it("reads what the discovery script returns, and skips a route it can't call", () => {
     const route = { routeId: "r1", method: "get", path: "/repos/{owner}", about: "A repository", params: ["owner* (path)"], proven: 5 };
-    expect(foundIn({ result: [{ id: "GitHub", routes: [route, { routeId: "r2" }] }, { id: "stripe", routes: [] }, { routes: [] }] })).toEqual([
-      { id: "github", routes: [{ ...route, method: "GET" }] },
-      { id: "stripe", routes: [] },
+    expect(foundIn({ result: [{ id: "GitHub", open: 9, routes: [route, { routeId: "r2" }] }, { id: "stripe", routes: [] }, { routes: [] }] })).toEqual([
+      { id: "github", open: 9, routes: [{ ...route, method: "GET" }] },
+      { id: "stripe", open: 0, routes: [] },
     ]);
     expect(foundIn({ result: null, error: "x is not defined" })).toEqual([]);
   });

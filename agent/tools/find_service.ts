@@ -27,7 +27,7 @@ export default defineTool({
 
     const services = foundIn(answer.data).map((found): FoundService => {
       const routes = found.routes.filter((route) => isReading(route.method, route.path));
-      const state = off.has(found.id) ? "off" : routes.length > 0 ? "ready" : "closed";
+      const state = off.has(found.id) ? "off" : routes.length > 0 ? "ready" : found.open > 0 ? "idle" : "closed";
       return { id: found.id, name: serviceName(found.id), state, routes: state === "ready" ? routes : [] };
     });
     dossier.update((now) => ({
@@ -53,7 +53,7 @@ export default defineTool({
                 service: entry.id,
                 routes: entry.routes.map(({ routeId, about, params, proven }) => ({ route_id: routeId, about, params: [...params], good_replies_on_record: proven })),
               }
-            : { service: entry.id, cannot_use: entry.state === "off" ? "switched off by the visitor" : "needs an account of its own" },
+            : { service: entry.id, cannot_use: entry.state === "off" ? "switched off by the visitor" : entry.state === "idle" ? "nothing open for this need" : "needs an account of its own" },
         ),
       },
     };

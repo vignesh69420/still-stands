@@ -116,7 +116,7 @@ const refusal = (output: CallOutput | null): string =>
 
 const time = (ms: number): string => (ms < 1_000 ? `${ms} ms` : `${(ms / 1_000).toFixed(1)} s`);
 
-const STATE_WORDS = { ready: "", off: "switched off", closed: "needs an account of its own" } as const;
+const STATE_WORDS = { ready: "", off: "switched off", idle: "nothing open for this", closed: "needs an account of its own" } as const;
 
 function Found({ output }: { output: FindOutput }) {
   if (output.services.length === 0) return <p className="text-sm text-muted-foreground">No service came back.</p>;

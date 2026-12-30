@@ -13,8 +13,8 @@ export interface FoundRoute {
 export interface FoundService {
   readonly id: string;
   readonly name: string;
-  /** closed: every route that fits needs an account of its own. */
-  readonly state: "ready" | "off" | "closed";
+  /** idle: it has open routes, and none fits this need. closed: every route needs an account of its own. */
+  readonly state: "ready" | "off" | "idle" | "closed";
   readonly routes: readonly FoundRoute[];
 }
 

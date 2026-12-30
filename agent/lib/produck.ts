@@ -59,9 +59,12 @@ export const failedInside = (data: unknown): string | null => {
 
 const plain = (text: string): string => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
+const ROUTES_EACH = 3;
+
 /**
  * Discovery in one request, through Produck's own `search` tool: rank services for a need, then keep
- * only the routes this key can really call, with their parameters. A service with none stays in the
+ * only the routes this key can really call, with their parameters. Where a service has open routes but
+ * none came up for the need, it is asked once more in plainer words. A service with none stays in the
  * list, so the page can show that it was passed over.
  */
 const discovery = (need: string, only: string | undefined): string => `async () => {
@@ -69,22 +72,29 @@ const discovery = (need: string, only: string | undefined): string => `async () 
   const only = ${JSON.stringify(only ?? null)};
   const ranked = only ? [{ id: only }] : (await produck.search(need, { limit: 5 })).providers;
   const reach = Object.fromEntries(services.map((s) => [s.id, (s.route_auth_counts.public || 0) + (s.route_auth_counts.instant || 0)]));
+  const openIn = async (id, words) => (await produck.search(words, { provider: id, limit: 25 })).candidates.filter((c) => c.auth_status !== "connect_required");
+  const fields = (schema, card) => {
+    const sent = schema?.requestBody?.content?.["application/json"]?.schema;
+    const whole = sent?.$ref ? schema.references?.[sent.$ref] : sent;
+    const props = whole?.properties || card?.requestBody?.properties || {};
+    const needed = whole?.required || card?.requestBody?.required || [];
+    return Object.keys(props).sort((a, b) => needed.includes(b) - needed.includes(a)).map((name) => name + (needed.includes(name) ? "*" : "") + " (body)");
+  };
   return Promise.all(ranked.map(async ({ id }) => {
-    if (!reach[id]) return { id, routes: [] };
-    const { candidates } = await produck.search(need, { provider: id, limit: 25 });
-    const open = candidates.filter((c) => c.auth_status !== "connect_required").slice(0, ${ROUTES_EACH});
-    return { id, routes: await Promise.all(open.map(async (c) => {
+    if (!reach[id]) return { id, open: 0, routes: [] };
+    let open = await openIn(id, need);
+    if (open.length === 0) open = (await Promise.all(["get latest price or quote", "search"].map((words) => openIn(id, words)))).flat();
+    const picked = [...new Map(open.map((c) => [c.routeId, c])).values()].slice(0, ${ROUTES_EACH});
+    return { id, open: reach[id], routes: await Promise.all(picked.map(async (c) => {
       const { schema } = await produck.getRoute(c.routeId);
       const params = (schema?.parameters || []).map((p) => p.name + (p.required ? "*" : "") + " (" + p.in + ")");
-      const body = Object.keys(c.card?.requestBody?.properties || {}).map((name) => name + (c.card.requestBody.required?.includes(name) ? "*" : "") + " (body)");
-      return { routeId: c.routeId, method: c.method, path: c.path, about: c.summary || c.card?.description || "", params: [...params, ...body].slice(0, 24), proven: c.verified2xxCount || 0, quirks: c.learned_quirks || [] };
+      return { routeId: c.routeId, method: c.method, path: c.path, about: c.summary || c.card?.description || "", params: [...params, ...fields(schema, c.card)].slice(0, 24), proven: c.verified2xxCount || 0 };
     })) };
   }));
 }`;
-const ROUTES_EACH = 3;
 
 export const discover = (need: string, only?: string, signal?: AbortSignal) =>
-  onceADay(`find:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
+  onceADay(`find2:${only ?? "any"}:${plain(need)}`, () => request("POST", "/search/code", { code: discovery(need, only) }, signal));
 export const inspectRoute = (routeId: string, signal?: AbortSignal) =>
   onceADay(`route:${routeId}`, () => request("GET", `/routes/${encodeURIComponent(routeId)}`, undefined, signal));
 

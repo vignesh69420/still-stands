@@ -17,6 +17,8 @@ export interface RouteCard {
 
 export interface Found {
   readonly id: string;
+  /** How many of its routes this key can call, for any need. */
+  readonly open: number;
   readonly routes: readonly RouteCard[];
 }
 
@@ -28,7 +30,7 @@ export function foundIn(data: unknown): Found[] {
     const id = words(entry["id"]).toLowerCase();
     if (!id) return [];
     const routes = Array.isArray(entry["routes"]) ? entry["routes"].filter(isFields) : [];
-    return [{ id, routes: routes.flatMap(cardOf) }];
+    return [{ id, open: typeof entry["open"] === "number" ? entry["open"] : 0, routes: routes.flatMap(cardOf) }];
   });
 }
 
@@ -80,7 +82,8 @@ export function manualOf(data: unknown): unknown {
       about: words(entry["description"]).slice(0, 220),
       schema: entry["schema"],
     })),
-    body: card["requestBody"],
+    body: schema["requestBody"] ?? card["requestBody"],
+    references: schema["requestBody"] ? schema["references"] : undefined,
     learned_quirks: data["learned_quirks"],
   };
 }
