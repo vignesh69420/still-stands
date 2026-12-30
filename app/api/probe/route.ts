@@ -63,18 +63,34 @@ export async function GET(request: Request): Promise<Response> {
     return data.providers ?? data.candidates ?? [];
   };
   const steps: Record<string, () => Promise<[string, unknown][]>> = {
-    tools: async () => [
-      await part("tools", async () => {
-        const response = await fetch(BASE.replace("/api/v1", "/mcp"), {
-          method: "POST",
-          headers: { authorization: `Bearer ${process.env.PRODUCK_API_KEY}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
-          signal: AbortSignal.timeout(20_000),
-        });
-        return (await response.text()).slice(0, 9_000);
-      }),
-      await part("globals", () => ask("POST", "/search/code", { code: "async () => Object.getOwnPropertyNames(globalThis).filter((n) => !/^[A-Z]/.test(n))" })),
-      await part("closed", () => ask("POST", "/call", { route_id: "defillama:get:/prices/current/{coins}", path_params: { coins: "coingecko:bitcoin" } })),
+    counts: async () => [
+      await part("counts", () =>
+        ask("POST", "/search/code", { code: "async () => services.map((s) => [s.id, s.auth_mode, JSON.stringify(s.route_auth_counts)].join(' ')).filter((s) => /public|instant/.test(s))" }, 20_000),
+      ),
+    ],
+    open: async () => [
+      await part("open", () =>
+        ask(
+          "POST",
+          "/search/code",
+          {
+            code: `async () => {
+  const open = services.filter((s) => { const c = s.route_auth_counts || {}; return (c.public || 0) + (c.instant || 0) > 0; }).map((s) => s.id);
+  const asks = ["search", "get by id", "latest current value", "list", "price or rate", "statistics", "alerts or advisories", "article summary"];
+  const out = {};
+  await Promise.all(open.map(async (id) => {
+    const found = new Map();
+    await Promise.all(asks.map(async (q) => {
+      try { const r = await produck.search(q, { provider: id, limit: 25 }); for (const c of r.candidates || []) if (c.auth_status !== "connect_required") found.set(c.routeId, c.auth_status + " " + c.verified2xxCount); } catch (e) { found.set("error " + q, String(e).slice(0, 80)); }
+    }));
+    out[id] = [...found].map(([k, v]) => k + " " + v);
+  }));
+  return out;
+}`,
+          },
+          40_000,
+        ),
+      ),
     ],
   };
   const run = steps[step];
