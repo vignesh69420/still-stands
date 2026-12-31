@@ -8,13 +8,16 @@ interface Dossier {
   readonly requests: number;
   /** Every need the agent has searched for, once each. */
   readonly needs: readonly string[];
+  /** Every service it has called, whether or not it answered. */
+  readonly tried: readonly string[];
   readonly routes: Readonly<Record<string, { readonly service: string; readonly method: string; readonly path: string }>>;
   readonly evidence: readonly Evidence[];
 }
 
-export const dossier = defineState<Dossier>("still-stands.dossier.2", () => ({
+export const dossier = defineState<Dossier>("still-stands.dossier.3", () => ({
   requests: 0,
   needs: [],
+  tried: [],
   routes: {},
   evidence: [],
 }));
@@ -30,6 +33,10 @@ export function spend(requests: number): void {
     throw new Error("This conversation has used up its requests. Decide with the evidence you have, or call no_verdict.");
   }
   dossier.update((now) => ({ ...now, requests: now.requests + requests }));
+}
+
+export function markTried(service: string): void {
+  dossier.update((now) => (now.tried.includes(service) ? now : { ...now, tried: [...now.tried, service] }));
 }
 
 export function addEvidence(item: Omit<Evidence, "id">): string {

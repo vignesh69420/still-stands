@@ -54,7 +54,7 @@ export const understudy = mockModel({
       return { toolCalls: [{ name: "find_service", input: { need: searches === 0 ? "current price of bitcoin" : `a web page or article about bitcoin, words ${searches}` } }] };
     }
     if (next.length === 0) {
-      return { toolCalls: [{ name: "no_verdict", input: { reason: "Rehearsal: fewer than two sources are left.", checkable: true } }] };
+      return { toolCalls: [{ name: "no_verdict", input: { reason: "Rehearsal: fewer than two sources are left.", checkable: false } }] };
     }
     if (next[0] === "coingecko" && !refused) {
       return {

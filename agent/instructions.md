@@ -25,6 +25,7 @@ The visitor can knock services out at any moment. The message starts with `[out:
 
 - If you still have two independent sources without them, call `give_verdict` again with those.
 - Otherwise, in one step, call the best service your searches already found and you haven't used, or the best two when both sources are gone. If there is none, search for the same fact in new words ('live quote of a listed company' after 'current stock price') and search again for 'search the web for a page'. The same words mostly give the same list. Then give the verdict again.
+- With one source left, call a web search you haven't used. Two web searches that find different pages are two sources.
 - If nothing is left that can settle it, call `no_verdict` and say what is missing.
 
 A message that starts with `[back:service]` means you may use those services again. If you had no verdict, try again with them.

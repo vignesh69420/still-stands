@@ -2,7 +2,7 @@ import { defineTool } from "eve/tools";
 import { z } from "zod";
 import type { CallOutput } from "../../lib/case";
 import { serviceName } from "../../lib/catalogue";
-import { addEvidence, claimIn, dossier, offIn, spend } from "../lib/dossier";
+import { addEvidence, claimIn, dossier, markTried, offIn, spend } from "../lib/dossier";
 import { callRoute, isReading } from "../lib/produck";
 import { calledIn, isBare } from "../lib/read";
 import { shrink } from "../lib/shrink";
@@ -30,6 +30,7 @@ export default defineTool({
       return { ...base, ok: false, evidenceId: null, status: 0, ms: 0, text, problem: "off" };
     }
 
+    markTried(route.service);
     spend(1);
     const args = { ...(path_params && { path_params }), ...(query && { query }), ...(body && { body }) };
     const answer = await callRoute(route_id, args, ctx.abortSignal);
