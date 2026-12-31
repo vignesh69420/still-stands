@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { type Evidence, rule } from "../agent/lib/judge";
 import { courseAt, framesBetween, type Recording, waitBefore } from "../lib/recording";
 import { RECORDINGS } from "../lib/recordings";
 import { type Step, viewOf } from "../lib/view";
@@ -21,5 +22,25 @@ it("plays each recorded run to a verdict that outlived a knock-out", () => {
     expect(view.survived).toBeGreaterThan(0);
     const seconds = recording.frames.reduce((sum, _, index) => sum + waitBefore(recording, index), 0) / 1000;
     expect(seconds).toBeLessThan(60);
+  }
+});
+
+it("holds only verdicts that today's rules would still allow", () => {
+  for (const recording of RECORDINGS) {
+    const evidence: Evidence[] = [];
+    const off = new Set<string>();
+    for (const step of courseAt(recording, recording.frames.length).steps) {
+      if (step.kind === "switch") off[step.off ? "add" : "delete"](step.service);
+      if (step.kind === "call" && step.output?.evidenceId) evidence.push({ ...step.output, id: step.output.evidenceId });
+      if (step.kind !== "verdict" || !step.output) continue;
+      // Long replies in a recording are cut short, so the page of a quote is taken from the verdict that named it.
+      for (const support of step.output.supports) {
+        const at = evidence.findIndex((item) => item.id === support.evidenceId);
+        const item = evidence[at];
+        if (item && support.page) evidence[at] = { ...item, page: support.page };
+      }
+      const readings = step.output.supports.map(({ evidenceId, quote, says, reads }) => ({ evidence_id: evidenceId, quote, says, reads }));
+      expect(rule(readings, evidence, off)).toMatchObject({ ok: true, verdict: step.output.verdict });
+    }
   }
 });

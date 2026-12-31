@@ -82,3 +82,5 @@ const byId = new Map(CATALOGUE.map((service) => [service.id, service]));
 export const service = (id: string): Service | undefined => byId.get(id);
 export const serviceName = (id: string): string => byId.get(id)?.name ?? id;
 export const OPEN_SERVICES: readonly Service[] = CATALOGUE.filter((entry) => entry.open > 0);
+/** Services that search the web or read a page of it. What they return belongs to the page, not to them. */
+export const isWebSearch = (id: string): boolean => byId.get(id)?.category === "Web search";

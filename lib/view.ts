@@ -1,6 +1,7 @@
 import type { EveMessage } from "eve/react";
 import type { CallOutput, FindOutput, NoVerdictOutput, RouteOutput, Verdict, VerdictOutput } from "./case";
 import { serviceName } from "./catalogue";
+import { movesIn } from "./switches";
 
 /** Turns what the agent did into what the page draws. Pure, so a recording is drawn exactly like a live check. */
 
@@ -44,6 +45,20 @@ export interface Pillar {
 
 export type Standing = Verdict | "idle" | "checking" | "collapsed" | "stopped";
 
+/** What the check took, counted from the steps on the page. */
+export interface Work {
+  readonly searches: number;
+  readonly calls: number;
+  /** Different services that were called. */
+  readonly services: number;
+  /** Calls that brought an error instead of a reply. */
+  readonly failed: number;
+  /** Notes Produck learned about a route, read by the agent. */
+  readonly quirks: number;
+  /** Verdicts the code turned down. */
+  readonly refused: number;
+}
+
 export interface CaseView {
   readonly claim: string | null;
   readonly steps: readonly Step[];
@@ -55,7 +70,7 @@ export interface CaseView {
   readonly doing: string | null;
   /** Sources knocked out from under a verdict, after which the agent reached another one. */
   readonly survived: number;
-  readonly calls: number;
+  readonly work: Work;
 }
 
 type ToolPart = Extract<EveMessage["parts"][number], { type: "tool" }>;
@@ -107,9 +122,9 @@ export function courseOf(messages: readonly EveMessage[]): Course {
   for (const message of messages) {
     if (message.role === "user") {
       const text = textOf(message).trim();
-      const move = /^\[(out|back):([a-z0-9-]+)\]/.exec(text);
-      if (move?.[2]) steps.push({ id: message.id, kind: "switch", service: move[2], off: move[1] === "out" });
-      else claim ??= text;
+      const moves = movesIn(text);
+      for (const move of moves) steps.push({ id: `${message.id}:${move.service}`, kind: "switch", ...move });
+      if (moves.length === 0) claim ??= text;
       continue;
     }
     for (const part of message.parts) {
@@ -173,7 +188,19 @@ export function viewOf({ claim, steps }: Course, working: boolean): CaseView {
     finding: none ? none.reason : settled && verdict ? verdict.finding : null,
     doing: working ? doing(steps) : null,
     survived,
-    calls: steps.filter((step) => step.kind === "call" && step.output && step.output.problem !== "off").length,
+    work: workOf(steps),
+  };
+}
+
+function workOf(steps: readonly Step[]): Work {
+  const calls = steps.flatMap((step) => (step.kind === "call" && step.output && step.output.problem !== "off" ? [step.output] : []));
+  return {
+    searches: steps.filter((step) => step.kind === "find" && step.output).length,
+    calls: calls.length,
+    services: new Set(calls.map((call) => call.service)).size,
+    failed: calls.filter((call) => !call.ok && call.problem !== "empty").length,
+    quirks: steps.reduce((sum, step) => sum + (step.kind === "route" ? (step.output?.quirks.length ?? 0) : 0), 0),
+    refused: steps.filter((step) => step.kind === "verdict" && step.state === "failed").length,
   };
 }
 
@@ -229,7 +256,12 @@ function rest(places: readonly (Pillar | null)[], verdict: VerdictOutput, replie
 function doing(steps: readonly Step[]): string {
   const last = steps.at(-1);
   if (!last) return "Working out what would settle it";
-  if (last.kind === "switch") return last.off ? `${serviceName(last.service)} is out. Looking for another source` : "Checking again";
+  if (last.kind === "switch") {
+    if (!last.off) return "Checking again";
+    const kept = steps.findLastIndex((step) => step.kind !== "switch" || !step.off);
+    const out = steps.length - 1 - kept;
+    return out > 1 ? `${out} services are out. Looking for others` : `${serviceName(last.service)} is out. Looking for another source`;
+  }
   if (last.state !== "running") return "Weighing the replies";
   const name = last.service ? serviceName(last.service) : "a service";
   if (last.kind === "find") return last.ask ? `Searching for: ${last.ask}` : "Searching for a service";

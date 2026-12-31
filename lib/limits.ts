@@ -9,5 +9,7 @@ export const MODEL = "deepseek/deepseek-v4.1-flash-1214";
 export const checksPerDay = (): number => setting("CHECKS_PER_DAY", 20);
 export const checksPerVisitor = (): number => setting("CHECKS_PER_VISITOR", 5);
 export const MAX_CLAIM = 240;
+/** Presses of a switch in one check. Each one sets the agent to work again. */
+export const MAX_MOVES = 30;
 /** Long enough for a check and an hour of knocking its sources out. */
 export const PASS_MINUTES = 60;

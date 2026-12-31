@@ -1,8 +1,8 @@
 import { type AuthFn, extractBearerToken, ForbiddenError, localDev, TooManyRequestsError, vercelOidc } from "eve/channels/auth";
 import { defaultEveAuth, eveChannel } from "eve/channels/eve";
-import { MAX_CLAIM } from "../../lib/limits";
+import { MAX_CLAIM, MAX_MOVES } from "../../lib/limits";
 import { readPass } from "../../lib/pass";
-import { isSwitchMessage } from "../../lib/switches";
+import { isSwitchMessage, movesIn } from "../../lib/switches";
 import { addOne } from "../../lib/tally";
 
 const withPass: AuthFn<Request> = (request) => {
@@ -20,9 +20,10 @@ export default eveChannel({
     if (auth?.authenticator !== "pass") return { auth };
     const text = typeof message === "string" ? message : message.map((part) => (part.type === "text" ? part.text : "")).join("");
     if (ctx.eve.sessionId) {
-      if (!isSwitchMessage(text) || text.length > 160) throw new ForbiddenError({ message: "Start a new check for another claim." });
+      if (!isSwitchMessage(text)) throw new ForbiddenError({ message: "Start a new check for another claim." });
+      if ((await addOne(`moves:${auth.principalId}`)) > MAX_MOVES) throw new TooManyRequestsError({ retryAfter: 60 });
     } else {
-      if (isSwitchMessage(text) || text.trim().length < 4 || text.length > MAX_CLAIM) {
+      if (movesIn(text).length > 0 || text.trim().length < 4 || text.length > MAX_CLAIM) {
         throw new ForbiddenError({ message: `A claim is 4 to ${MAX_CLAIM} characters.` });
       }
       if ((await addOne(`pass:${auth.principalId}`)) > 1) throw new TooManyRequestsError({ retryAfter: 60 });

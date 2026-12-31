@@ -50,8 +50,8 @@ export const understudy = mockModel({
       };
     }
     const next = ORDER.filter((name) => !evidence.has(name) && !off.has(name));
-    if (searches < 1 + off.size) {
-      return { toolCalls: [{ name: "find_service", input: { need: off.size > 0 ? "a web page or article about bitcoin" : "current price of bitcoin" } }] };
+    if (searches < (off.size > 0 ? Math.min(2 + off.size, 5) : 1)) {
+      return { toolCalls: [{ name: "find_service", input: { need: searches === 0 ? "current price of bitcoin" : `a web page or article about bitcoin, words ${searches}` } }] };
     }
     if (next.length === 0) {
       return { toolCalls: [{ name: "no_verdict", input: { reason: "Rehearsal: fewer than two sources are left.", checkable: true } }] };

@@ -1,5 +1,5 @@
 import type { Support, Verdict } from "../../lib/case";
-import { serviceName } from "../../lib/catalogue";
+import { isWebSearch, serviceName } from "../../lib/catalogue";
 
 /**
  * The model says what each source reads. This file decides the verdict, and refuses one the
@@ -58,9 +58,6 @@ export function isQuoted(quote: string, text: string): boolean {
   return false;
 }
 
-/** Services that search the web or read a page of it. Each page they quote is its own source. */
-const WEB_SEARCH = new Set(["exa", "tavily", "firecrawl", "parallel"]);
-
 /** Sites that belong to a service in the catalogue, so the same data can't count again through the web. */
 const HOME: readonly (readonly [RegExp, string])[] = [
   [/(^|\.)coingecko\.com$/, "coingecko"],
@@ -77,6 +74,18 @@ const HOME: readonly (readonly [RegExp, string])[] = [
   [/(^|\.)twelvedata\.com$/, "twelve-data"],
   [/(^|\.)defillama\.com$/, "defillama"],
   [/(^|\.)huggingface\.co$/, "hugging-face"],
+  [/(^|\.)vercel\.com$/, "vercel"],
+  [/(^|\.)apollo\.io$/, "apollo"],
+  [/(^|\.)companyenrich\.com$/, "companyenrich"],
+  [/(^|\.)graphhopper\.com$/, "graphhopper"],
+  [/(^|\.)openrouter\.ai$/, "openrouter"],
+  [/(^|\.)replicate\.com$/, "replicate"],
+  [/(^|\.)supadata\.ai$/, "supadata"],
+  // Web searches publish pages too: Exa has its own market pages. Those are the service's own word.
+  [/(^|\.)exa\.ai$/, "exa"],
+  [/(^|\.)tavily\.com$/, "tavily"],
+  [/(^|\.)firecrawl\.dev$/, "firecrawl"],
+  [/(^|\.)parallel\.ai$/, "parallel"],
 ];
 
 interface Source {
@@ -87,7 +96,7 @@ interface Source {
 
 /** Where a quote really comes from, or null when a web search can't say which page holds it. */
 export function sourceOf(item: Evidence, quote: string): Source | null {
-  if (!WEB_SEARCH.has(item.service)) return { origin: item.service === "open-meteo-geocoding" ? "open-meteo" : item.service, page: null };
+  if (!isWebSearch(item.service)) return { origin: item.service === "open-meteo-geocoding" ? "open-meteo" : item.service, page: null };
   const url = item.page && isPage(item.page) ? item.page : pagesIn(item.text).find((entry) => isQuoted(quote, entry.text))?.url;
   if (!url) return null;
   const host = new URL(url).hostname.replace(/^www\./, "");
@@ -96,13 +105,18 @@ export function sourceOf(item: Evidence, quote: string): Source | null {
 
 const isPage = (url: string): boolean => URL.canParse(url) && /^https?:/.test(url);
 
+/** Web searches name a result's address in different fields. */
+function addressOf(result: Record<string, unknown>): string | undefined {
+  return ["url", "link", "source_url", "sourceUrl"].map((field) => result[field]).find((value): value is string => typeof value === "string" && isPage(value));
+}
+
 function pagesIn(text: string): { url: string; text: string }[] {
   const pages: { url: string; text: string }[] = [];
   const walk = (value: unknown): void => {
     if (Array.isArray(value)) value.forEach(walk);
     else if (typeof value === "object" && value !== null) {
-      const url = (value as { url?: unknown }).url;
-      if (typeof url === "string" && isPage(url)) pages.push({ url, text: JSON.stringify(value) });
+      const url = addressOf(value as Record<string, unknown>);
+      if (url) pages.push({ url, text: JSON.stringify(value) });
       else Object.values(value).forEach(walk);
     }
   };

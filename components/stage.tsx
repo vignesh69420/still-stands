@@ -2,24 +2,19 @@
 
 import { Check, CircleDashed, PowerOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { service, serviceName } from "@/lib/catalogue";
+import { isWebSearch, service, serviceName } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
+import { VERDICTS } from "@/lib/proof";
 import type { CaseView, Pillar, Standing } from "@/lib/view";
 import { Evidence } from "./evidence";
 
-const WORDS: Record<Standing, { label: string; tone: string }> = {
-  idle: { label: "", tone: "" },
-  checking: { label: "Checking", tone: "text-muted-foreground" },
-  stands: { label: "Stands", tone: "text-stands" },
-  falls: { label: "Falls", tone: "text-falls" },
-  split: { label: "Sources disagree", tone: "text-split" },
-  collapsed: { label: "Can't tell", tone: "text-muted-foreground" },
-  stopped: { label: "Stopped", tone: "text-muted-foreground" },
-};
+const TONES: Partial<Record<Standing, string>> = { stands: "text-stands", falls: "text-falls", split: "text-split" };
 
 /** The claim is a slab. Each source is a pillar under it, and any pillar can be knocked out. */
 export function Stage({ view, onKnockOut }: { view: CaseView; onKnockOut?: (service: string) => void }) {
-  const { label, tone } = WORDS[view.standing];
+  const label = VERDICTS[view.standing];
+  const tone = TONES[view.standing] ?? "text-muted-foreground";
+  const facts = factsOf(view);
   return (
     <section aria-label="The claim and its sources">
       <div className="slab relative z-10 rounded-2xl border bg-card p-5 shadow-sm sm:p-7" data-lean={leanOf(view)}>
@@ -32,10 +27,15 @@ export function Stage({ view, onKnockOut }: { view: CaseView; onKnockOut?: (serv
         <p className="mt-3 min-h-10 text-sm leading-5 text-pretty text-muted-foreground" aria-live="polite">
           {view.finding ?? (view.doing ? `${view.doing}…` : view.standing === "stopped" ? "The check stopped before a verdict." : "")}
         </p>
-        {view.survived > 0 && (
-          <p className="mt-2 text-sm">
-            Survived <span className="font-mono tabular-nums">{view.survived}</span> {view.survived === 1 ? "knock-out" : "knock-outs"}
-          </p>
+        {facts.length > 0 && (
+          <ul aria-label="What this check took" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs leading-5 text-muted-foreground">
+            {facts.map(([count, words, loud]) => (
+              <li key={words} className={cn(loud && "font-medium text-foreground")}>
+                {loud && "Survived "}
+                <span className="font-mono tabular-nums">{count}</span> {words}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
       <ol className={cn("grid gap-3 px-3 sm:gap-6 sm:px-10", view.places.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2")}>
@@ -47,6 +47,21 @@ export function Stage({ view, onKnockOut }: { view: CaseView; onKnockOut?: (serv
       </ol>
     </section>
   );
+}
+
+const many = (count: number, one: string, more = `${one}s`): string => (count === 1 ? one : more);
+
+/** Counts, in words. Nothing that didn't happen is listed. */
+function factsOf({ survived, work }: CaseView): readonly (readonly [count: number, words: string, loud?: boolean])[] {
+  const facts = [
+    [survived, many(survived, "knock-out"), true],
+    [work.searches, `${many(work.searches, "search", "searches")} through Produck`],
+    [work.calls, `live ${many(work.calls, "call")} to ${work.services} ${many(work.services, "service")}`],
+    [work.failed, `${many(work.failed, "call")} failed`],
+    [work.quirks, `learned ${many(work.quirks, "quirk")} read`],
+    [work.refused, `${many(work.refused, "verdict")} refused by code`],
+  ] as const;
+  return facts.filter(([count]) => count > 0);
 }
 
 function leanOf(view: CaseView): "left" | "right" | "down" | undefined {
@@ -72,9 +87,9 @@ function Column({ pillar, side, waiting, onKnockOut }: ColumnProps) {
   return (
     <div className="pillar-in h-full">
       <div className="pillar flex h-full min-h-60 flex-col rounded-b-2xl border border-t-0 bg-card/60 p-4 sm:p-5" data-state={pillar.state} data-side={side}>
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
           <h2 className={cn("truncate text-sm font-medium", out && "line-through")}>{name}</h2>
-          <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{service(pillar.service)?.category}</span>
+          <span className="text-xs text-muted-foreground">{isWebSearch(pillar.service) ? "Web page" : `API · ${service(pillar.service)?.category ?? "Service"}`}</span>
         </div>
         <div className="mt-3 flex-1">
           {pillar.quote ? (

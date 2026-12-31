@@ -1,6 +1,6 @@
 import type { ModelMessage } from "ai";
 import { defineState } from "eve/context";
-import { switchedOff } from "../../lib/switches";
+import { movesIn, switchedOff } from "../../lib/switches";
 import type { Evidence } from "./judge";
 
 /** Everything the agent has gathered in one conversation. It survives restarts, and nothing else feeds a verdict. */
@@ -43,6 +43,9 @@ const nextNumber = (evidence: readonly Evidence[]): number =>
 
 /** The services the visitor has knocked out, read from the conversation this call was made in. */
 export const offIn = (messages: readonly ModelMessage[]): Set<string> => switchedOff(saidIn(messages));
+
+/** How many times the visitor has knocked something out. Several services at once are one time. */
+export const knocksIn = (messages: readonly ModelMessage[]): number => saidIn(messages).filter((text) => movesIn(text)[0]?.off).length;
 
 /** The claim opens the conversation, and one conversation holds one claim. */
 export const claimIn = (messages: readonly ModelMessage[]): string => saidIn(messages)[0] ?? "";

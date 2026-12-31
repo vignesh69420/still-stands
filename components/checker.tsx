@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { serviceName } from "@/lib/catalogue";
 import type { Recording } from "@/lib/recording";
 import { RECORDINGS } from "@/lib/recordings";
-import { bringBackMessage, knockOutMessage } from "@/lib/switches";
+import { switchMessage } from "@/lib/switches";
 import { useRecorder } from "@/lib/use-recorder";
 import { courseOf, viewOf } from "@/lib/view";
 import { Composer } from "./composer";
@@ -47,10 +47,9 @@ export function Checker() {
     }
   }
 
-  function move(service: string, on: boolean) {
-    const name = serviceName(service);
-    agent.send(on ? bringBackMessage(service, name) : knockOutMessage(service, name)).catch(() => {
-      setNotice(`${name} couldn't be switched. Try again.`);
+  function move(services: readonly string[], on: boolean) {
+    agent.send(switchMessage(services, on)).catch(() => {
+      setNotice(`${services.length === 1 ? serviceName(services[0] ?? "") : "Those services"} couldn't be switched. Try again.`);
     });
   }
 

@@ -1,7 +1,8 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { CATALOGUE, OPEN_SERVICES } from "@/lib/catalogue";
+import { CATALOGUE, isWebSearch, OPEN_SERVICES } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
 
 /** Every service with a route that answers on a Produck key alone, each with its own switch. */
@@ -14,8 +15,10 @@ export function Switchboard({
   off: ReadonlySet<string>;
   holding: ReadonlySet<string>;
   recorded?: boolean;
-  onSwitch?: ((service: string, on: boolean) => void) | undefined;
+  onSwitch?: ((services: readonly string[], on: boolean) => void) | undefined;
 }) {
+  const inUse = [...holding].filter((id) => !off.has(id));
+  const webSearch = OPEN_SERVICES.filter((entry) => isWebSearch(entry.id) && !off.has(entry.id)).map((entry) => entry.id);
   return (
     <section aria-labelledby="switchboard">
       <h2 id="switchboard" className="text-sm font-medium">
@@ -24,6 +27,21 @@ export function Switchboard({
       <p className="mt-1 text-sm leading-5 text-pretty text-muted-foreground">
         {recorded ? "In a live check you can switch any of them off." : "Switch any of them off. The agent has to manage without it."}
       </p>
+      {onSwitch && (
+        <div role="group" aria-label="Several at once" className="mt-3 flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" disabled={inUse.length < 2} onClick={() => onSwitch(inUse, false)}>
+            Knock out {inUse.length > 2 ? `all ${inUse.length}` : "both"}
+          </Button>
+          <Button variant="outline" size="sm" disabled={webSearch.length === 0} onClick={() => onSwitch(webSearch, false)}>
+            No web search
+          </Button>
+          {off.size > 0 && (
+            <Button variant="ghost" size="sm" onClick={() => onSwitch([...off], true)}>
+              Switch all on
+            </Button>
+          )}
+        </div>
+      )}
       <ul className="mt-3 divide-y">
         {OPEN_SERVICES.map((entry) => {
           const on = !off.has(entry.id);
@@ -41,7 +59,7 @@ export function Switchboard({
                   </span>
                   <span className="ml-auto shrink-0 text-xs text-muted-foreground">{entry.category}</span>
                 </span>
-                <Switch checked={on} disabled={!onSwitch} onCheckedChange={(next) => onSwitch?.(entry.id, next)} />
+                <Switch checked={on} disabled={!onSwitch} onCheckedChange={(next) => onSwitch?.([entry.id], next)} />
               </label>
             </li>
           );

@@ -1,7 +1,7 @@
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import type { NoVerdictOutput } from "../../lib/case";
-import { dossier, offIn } from "../lib/dossier";
+import { dossier, knocksIn } from "../lib/dossier";
 
 export default defineTool({
   description:
@@ -11,7 +11,7 @@ export default defineTool({
     checkable: z.boolean().describe("False when no service could ever settle it."),
   }),
   execute({ reason, checkable }, ctx): NoVerdictOutput {
-    const enough = Math.min(2 + offIn(ctx.messages).size, 5);
+    const enough = Math.min(2 + knocksIn(ctx.messages), 5);
     if (checkable && dossier.get().needs.length < enough) {
       throw new Error("Don't give up yet. Search once more, in words you haven't used, for another service that could know this.");
     }

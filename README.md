@@ -21,7 +21,8 @@ flowchart TD
 
 - **It starts with no services.** The instructions name none. For every claim the agent says what it needs to know, and Produck ranks the services that could answer.
 - **Every fact comes through Produck.** The agent has no web search and no browser. A refused call comes back with the reason, the agent reads the route and the quirks Produck learned, fixes the call and tries again.
-- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to find another through Produck. You can do it in the middle of a check.
+- **Knocking a source out is real.** Its evidence stops counting at once, its next call is refused, and the agent has to find another through Produck. You can do it in the middle of a check, to one source, to both at once, or to every web search.
+- **It shows its work.** The page counts the searches, the live calls, the calls that failed and the verdicts the code refused. Take a finished check with you as a short text (**Copy proof**) or as JSON with every quote and the reply it came from. It is a record and not a signature: ask the services again to check it.
 - **It admits defeat.** When fewer than two sources are left, the claim falls to "Can't tell", with what was missing.
 
 ## What the model can't do
@@ -31,8 +32,11 @@ The model reads. Code decides (`agent/lib/judge.ts`):
 - The model says whether each source reads for or against the claim. The verdict is worked out from those readings.
 - Every quote must be in the reply it came from, as whole words and whole numbers, or the verdict is refused.
 - A redirect or an empty reply is never evidence. A long page is cut down to the passages closest to the claim, and only those can be quoted.
-- Two services that pass on the same data count once. A web search counts as the page it quotes, so CoinGecko plus a web search that found coingecko.com is one source.
+- Two services that pass on the same data count once. A web search counts as the page it quotes, so CoinGecko plus a web search that found coingecko.com is one source. A web search's own pages, like Exa's market pages, count as that service.
 - A route the agent never found through a search can't be called, and neither can one that changes something.
+- A switch can only send its own words, so nobody can slip the agent other instructions behind a knock-out.
+
+`tests/bad-verdicts.test.ts` hands the rules 20 bad verdicts, such as invented numbers, one source counted twice and ways around a knock-out, and six fair ones. The code has to refuse the first 20 and pass the rest. The replies in it are written by hand and no model runs, so it tests the code and says nothing about how often a model tries.
 
 ## How it uses Produck
 
@@ -69,7 +73,7 @@ REHEARSAL=1 PRODUCK_BASE_URL=http://127.0.0.1:4010/api/v1 PRODUCK_API_KEY=stand-
 
 ## Limits
 
-- The public page allows 20 live checks a day for everyone together, and 5 for one visitor. Change them with `CHECKS_PER_DAY` and `CHECKS_PER_VISITOR`. Recorded runs stay on the page when they are used up, and say when they were recorded.
+- The public page allows 20 live checks a day for everyone together, and 5 for one visitor, with up to 30 presses of a switch in each. Change the first two with `CHECKS_PER_DAY` and `CHECKS_PER_VISITOR`. Recorded runs stay on the page when they are used up, and say when they were recorded.
 - One conversation holds one claim. The signed pass that opens it can't open a second one.
 - It checks public, current facts that these services know. It turns down opinions, predictions and claims about private people.
 - Two sources that agree can still both be wrong. "See reply" shows exactly what the agent read.

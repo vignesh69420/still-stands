@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { courseAt, type Recording, waitBefore } from "@/lib/recording";
+import { timeOf } from "@/lib/proof";
 import { viewOf } from "@/lib/view";
 import { Desk } from "./desk";
 
@@ -21,11 +22,11 @@ export function Replay({ recording, onNew }: { recording: Recording; onNew: () =
     <Desk
       view={view}
       onNew={onNew}
-      recorded
+      recordedAt={recording.at}
       notice={
         <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-2.5 text-sm">
           <p className="min-w-0 flex-1 text-pretty">
-            Recorded run from <time dateTime={recording.at}>{when(recording.at)}</time>. The replies were real then, long ones are cut short, and nothing here is live.
+            Recorded run from <time dateTime={recording.at}>{timeOf(recording.at)}</time>. The replies were real then, long ones are cut short, and nothing here is live.
           </p>
           <Button variant="ghost" size="sm" onClick={() => setCount(0)}>
             <RotateCcw /> Play again
@@ -35,6 +36,3 @@ export function Replay({ recording, onNew }: { recording: Recording; onNew: () =
     />
   );
 }
-
-const when = (at: string): string =>
-  `${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(at))} IST`;
